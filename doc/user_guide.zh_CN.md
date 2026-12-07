@@ -741,8 +741,7 @@ SPI 不保证每次输出都对应新分配的底层资源。服务创建成功�
 [设计说明](design.zh_CN.md) 解释锁、快照和性能决策；
 [生态对比](ecosystem-comparison.zh_CN.md) 说明本 crate 与相关方案的职责和取舍。
 
-标准 CI 会运行项目合同检查。本地运行 `./.infra/bin/project-ci-check.sh` 也会执行相同检查；
-验证未提交改动时可设置 `SPI_PACKAGE_ALLOW_DIRTY=1`，它只会把 `--allow-dirty` 传给发布包检查。
-未设置、空值或 `0` 时仍严格检查；其他值会在检查前报错。格式化先运行
-`./.infra/bin/align-ci.sh`。
+标准 CI 的 `verify` 任务负责验证发布包，项目钩子负责运行双语文档中的示例。
+在本地可通过 `./.infra/bin/project-ci-check.sh` 单独运行文档检查。
+需要格式化时，运行 `./.infra/bin/align-ci.sh`。
 [README](../README.zh_CN.md)

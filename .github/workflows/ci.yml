@@ -25,18 +25,3 @@ jobs:
       pages: write
       id-token: write
     uses: qubit-ltd/rs-infra-ci/.github/workflows/github-ci.yml@main
-
-  documentation-contracts:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: '1.94.0'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Run project CI checks
-        run: ./.infra/bin/project-ci-check.sh

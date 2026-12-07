@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import tomllib
 import unittest
 
 
@@ -12,12 +13,17 @@ HOOK = PROJECT_ROOT / '.infra' / 'project-ci-check.local.sh'
 EXPECTED = [
     ['-m', 'unittest', 'discover', '-s', 'scripts/tests', '-p', 'test_*.py'],
     ['scripts/check-documentation.py'],
-    ['scripts/check-package.py'],
 ]
 
 
 class ProjectCiHookTests(unittest.TestCase):
-    def invoke(self, allow_dirty=None, fail_at=None, caller_cwd=None):
+    def test_verify_owns_packaging(self):
+        config = tomllib.loads((PROJECT_ROOT / '.infra' / 'ci' / 'ci.toml').read_text(encoding='utf-8'))
+        self.assertNotIn('package', config['tasks'])
+        self.assertIn('verify', config['tasks'])
+        self.assertTrue(config['local'].get('verify_package', True))
+
+    def invoke(self, fail_at=None, caller_cwd=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             fake_bin = root / 'bin'
@@ -36,10 +42,6 @@ class ProjectCiHookTests(unittest.TestCase):
             env = os.environ.copy()
             env['PATH'] = f'{fake_bin}{os.pathsep}{env.get("PATH", "")}'
             env['HOOK_LOG'] = str(log_path)
-            if allow_dirty is not None:
-                env['SPI_PACKAGE_ALLOW_DIRTY'] = allow_dirty
-            else:
-                env.pop('SPI_PACKAGE_ALLOW_DIRTY', None)
             env['HOOK_FAIL_AT'] = str(fail_at or 0)
             result = subprocess.run(
                 ['bash', str(HOOK)], cwd=caller_cwd or PROJECT_ROOT, env=env,
@@ -54,26 +56,13 @@ class ProjectCiHookTests(unittest.TestCase):
             self.assertEqual(argv, record['argv'])
             self.assertEqual(str(PROJECT_ROOT), record['cwd'])
 
-    def test_default_empty_and_zero_run_all_commands_from_project_root(self):
-        for value in (None, '', '0'):
-            with self.subTest(value=value):
-                result, records = self.invoke(allow_dirty=value)
-                self.assertEqual(0, result.returncode, result.stderr)
-                self.assert_calls(records, EXPECTED)
-
-    def test_one_adds_allow_dirty_only_to_package_check(self):
-        result, records = self.invoke(allow_dirty='1')
+    def test_hook_runs_only_documentation_checks(self):
+        result, records = self.invoke()
         self.assertEqual(0, result.returncode, result.stderr)
-        expected = [*EXPECTED[:2], [*EXPECTED[2], '--allow-dirty']]
-        self.assert_calls(records, expected)
-
-    def test_invalid_value_exits_two_without_running_python(self):
-        result, records = self.invoke(allow_dirty='2')
-        self.assertEqual(2, result.returncode)
-        self.assertEqual([], records)
+        self.assert_calls(records, EXPECTED)
 
     def test_subcommand_failure_stops_immediately_and_preserves_status(self):
-        for failed_call in (1, 2, 3):
+        for failed_call in range(1, len(EXPECTED) + 1):
             with self.subTest(failed_call=failed_call):
                 result, records = self.invoke(fail_at=failed_call)
                 self.assertEqual(17, result.returncode)

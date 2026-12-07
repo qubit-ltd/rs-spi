@@ -784,9 +784,8 @@ facade around the registry as shown by the explicit registration example. Consul
 the [design](design.md) for lock, snapshot and performance decisions, and the
 [ecosystem comparison](ecosystem-comparison.md) for scope and trade-offs against related approaches.
 
-The standard CI runs the project contract checks. Locally, run
-`./.infra/bin/project-ci-check.sh` for the same checks. When validating uncommitted
-changes, set `SPI_PACKAGE_ALLOW_DIRTY=1`; it only passes `--allow-dirty` to the
-package archive check. Unset, empty or `0` values keep strict checking, and other
-values fail before any check runs. Run `./.infra/bin/align-ci.sh` first to format.
+Standard CI verifies the publishable archive through its `verify` task and runs the
+bilingual documentation examples through the project hook. To run the documentation
+checks locally, use `./.infra/bin/project-ci-check.sh`. Run
+`./.infra/bin/align-ci.sh` to format.
 [README](../README.md)

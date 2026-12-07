@@ -275,58 +275,6 @@ class DocumentationTests(unittest.TestCase):
             self.assertIn('readme-inventory', manifest['documents'][document])
 
 
-
-class ArchiveTests(unittest.TestCase):
-    """Archives must be self-contained regular files below the crate root."""
-
-    def test_archive_test_command_excludes_checkout_only_fixtures(self):
-        check = load_script('check-package')
-        command = check.package_test_command()
-        self.assertEqual(command[:4], ['cargo', 'test', '--locked', '--all-features'])
-        self.assertEqual(command[4:], [
-            '--', '--skip', 'inventory::cross_crate_inventory_tests',
-            '--skip', 'inventory::fixture_lock_tests',
-        ])
-
-    def test_reject_unsafe_archive_members(self):
-        import tarfile
-        check = load_script('check-package')
-        for name, kind in (('../escape', tarfile.REGTYPE), ('/escape', tarfile.REGTYPE),
-                           ('other/file', tarfile.REGTYPE), ('qubit-spi-0.11.0/link', tarfile.SYMTYPE),
-                           ('qubit-spi-0.11.0/hard', tarfile.LNKTYPE), ('qubit-spi-0.11.0/device', tarfile.CHRTYPE)):
-            member = tarfile.TarInfo(name)
-            member.type = kind
-            with self.subTest(name=name), self.assertRaises(ValueError):
-                check.validate_member(member, 'qubit-spi-0.11.0')
-
-    def test_extract_regular_archive_and_reject_links(self):
-        import io
-        import tarfile
-        import tempfile
-        check = load_script('check-package')
-        for unsafe in (False, True):
-            data = io.BytesIO()
-            with tarfile.open(fileobj=data, mode='w') as archive:
-                member = tarfile.TarInfo('crate-1/src/lib.rs')
-                if unsafe:
-                    member.type = tarfile.SYMTYPE
-                    member.linkname = '../../outside'
-                    archive.addfile(member)
-                else:
-                    member.size = 5
-                    archive.addfile(member, io.BytesIO(b'hello'))
-            data.seek(0)
-            with tempfile.TemporaryDirectory() as directory, tarfile.open(fileobj=data) as archive:
-                destination = Path(directory)
-                if unsafe:
-                    with self.assertRaises(ValueError):
-                        check.extract_archive(archive, destination, 'crate-1')
-                    self.assertEqual([], list(destination.iterdir()))
-                else:
-                    check.extract_archive(archive, destination, 'crate-1')
-                    self.assertEqual('hello', (destination / 'crate-1/src/lib.rs').read_text())
-
-
 class CompilationTests(unittest.TestCase):
     """Exercise the actual compiler, including the previously stale API call."""
 
