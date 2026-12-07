@@ -5,4 +5,4 @@ edition = "2024"
 publish = false
 
 [dependencies]
-spi = { package = "qubit-spi", version = "^0.14" }
+spi = { package = "qubit-spi", path = "../../../../", version = "^0.14" }
