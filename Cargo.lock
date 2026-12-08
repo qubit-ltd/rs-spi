@@ -393,7 +393,7 @@ dependencies = [
 
 [[package]]
 name = "qubit-spi"
-version = "0.14.4"
+version = "0.14.5"
 dependencies = [
  "criterion",
  "futures",
