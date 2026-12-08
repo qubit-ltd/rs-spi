@@ -133,9 +133,9 @@ dependencies = [
 
 [[package]]
 name = "qubit-spi"
-version = "0.14.4"
+version = "0.14.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4497d0e2e32197c568f175e2605e68c3bc85ba0e584e375d1f6167ffad38613"
+checksum = "4a7bf44dde878ae8b38f0a6bcd2dfdc35358e98bd7e720668b56a79b430ae714"
 dependencies = [
  "parking_lot",
  "qubit-collections",
