@@ -21,7 +21,7 @@ include = [
     "/src/**",
     "/doc/**",
     "/tests/**",
-    "/scripts/check-documentation.py",
+    "/examples/**",
     "/benches/**",
 ]
 

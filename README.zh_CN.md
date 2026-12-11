@@ -35,7 +35,6 @@ qubit-spi = "0.14"
 
 `lib-greeter` 定义业务接口；应用创建注册表并将其传给消费方，因此启动错误可以正常返回。
 
-<!-- spi-example: three-crates; file: lib-greeter/src/lib.rs -->
 ```rust
 // lib-greeter/src/lib.rs
 use std::{
@@ -98,7 +97,6 @@ impl SyncServiceSpec for GreeterSpec {
 
 `lib-foo` 解析应用设置的默认选择，再创建服务，不自行决定具体后端。
 
-<!-- spi-example: three-crates; file: lib-foo/src/lib.rs -->
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
@@ -117,7 +115,6 @@ pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::
 
 `lib-friendly-greeter` 提供元数据和创建逻辑。仅链接这个 crate 不会自动注册服务提供者。
 
-<!-- spi-example: three-crates; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 // lib-friendly-greeter/src/lib.rs
 use std::sync::Arc;
@@ -163,7 +160,6 @@ impl ProviderMetadata for FriendlyGreeterProvider {
 
 应用创建注册表、注册提供者并设置默认选择，然后将注册表传给业务库。
 
-<!-- spi-example: three-crates; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 use lib_foo::foo;
@@ -184,6 +180,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 将四个文件放入 Cargo workspace，运行 `cargo run -p app`，输出为
 `Hello, Rust!`。workspace 清单和本地依赖见[用户指南](doc/user_guide.zh_CN.md#运行示例)。
+也可以运行 Cargo 管理的单 crate 示例
+[`examples/greeter_composition.rs`](examples/greeter_composition.rs)：执行
+`cargo run --example greeter_composition`。`integration_tests` 会运行同一份源码并断言
+结果为 `Hello, Rust!`。
 
 ## 使用 `inventory` 简化注册
 
@@ -192,7 +192,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 在 `lib-greeter/src/lib.rs` 中声明收集点：
 
-<!-- spi-example: readme-inventory; file: lib-greeter/src/lib.rs -->
 ```rust
 qubit_spi::declare_sync_provider_inventory! {
     pub mod providers {
@@ -203,7 +202,6 @@ qubit_spi::declare_sync_provider_inventory! {
 
 在 `lib-friendly-greeter/src/lib.rs` 中提交工厂：
 
-<!-- spi-example: readme-inventory; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 qubit_spi::submit_sync_provider! {
     inventory_entry = lib_greeter::providers::Entry;
@@ -214,7 +212,6 @@ qubit_spi::submit_sync_provider! {
 
 在 `app/src/greeter_providers.rs` 中列出要链接的提供者 crate：
 
-<!-- spi-example: readme-inventory; file: app/src/greeter_providers.rs -->
 ```rust
 use lib_friendly_greeter as _;
 ```
@@ -226,7 +223,6 @@ use lib_friendly_greeter as _;
 
 在 `app/src/main.rs` 中引入该文件并构建注册表，替代显式注册示例中的 `register` 调用：
 
-<!-- spi-example: readme-inventory; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 mod greeter_providers;
@@ -244,7 +240,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 参与的 crate 启用 `qubit-spi = { version = "0.14", features = ["inventory"] }`。
 [用户指南中的完整可运行版本](doc/user_guide.zh_CN.md#链接期发现简化同一个-greeter-示例)
-列出了全部文件，并说明构建冲突的处理方式。
+列出了全部文件，并说明构建冲突的处理方式。Cargo 管理的跨 crate 消费测试位于
+[`tests/fixtures/provider_inventory/consumer/tests/`](tests/fixtures/provider_inventory/consumer/tests/)，
+inventory matrix 行会启用 `inventory` feature 并运行它们。
 
 ## 何时使用
 

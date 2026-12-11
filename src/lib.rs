@@ -42,7 +42,7 @@
 //!
 //! impl Greeter for EnglishGreeter {
 //!     fn greet(&self) -> &'static str {
-//!         "hello"
+//!         "Hello, Rust!"
 //!     }
 //! }
 //!
@@ -95,14 +95,15 @@
 //! registry.set_default_selection(ProviderSelection::named("english")?)?;
 //!
 //! let greeter = registry.resolve()?.create()?;
-//! assert_eq!("hello", greeter.greet());
+//! assert_eq!("Hello, Rust!", greeter.greet());
 //! # Ok(())
 //! # }
 //! ```
 //!
 //! The asynchronous Registry has the same synchronous registration and
 //! resolution stages. Only creation is awaited, and providers return the
-//! runtime-independent [`ProviderFuture`]:
+//! runtime-independent [`ProviderFuture`]. Both examples assert the
+//! consumer-visible `Hello, Rust!` result:
 //!
 //! ```rust
 //! use std::{
@@ -132,7 +133,7 @@
 //!
 //! impl Greeter for EnglishGreeter {
 //!     fn greet(&self) -> &'static str {
-//!         "hello"
+//!         "Hello, Rust!"
 //!     }
 //! }
 //!
@@ -185,7 +186,7 @@
 //! let selection = ProviderSelection::named("english")?;
 //! let resolver = registry.resolve_selected(&selection)?;
 //! let greeter = resolver.create_configured(&()).await?;
-//! assert_eq!("hello", greeter.greet());
+//! assert_eq!("Hello, Rust!", greeter.greet());
 //! # Ok(())
 //! # }
 //! # futures::executor::block_on(example()).expect("async example succeeds");

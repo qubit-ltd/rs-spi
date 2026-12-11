@@ -199,15 +199,6 @@ The adapter approach used with `build_registry_with` is demonstrated in the
 - The independent fuzz oracle uses a linear vector rather than production indexes.
   It checks full call/attempt histories, policy termination and historical snapshots.
   Named boundary seeds are retained; random exploration artifacts are temporary.
-- Markdown checks inspect exactly the four documents named in
-  `tests/fixtures/documentation_examples/scenarios.json`: both READMEs and both
-  user guides. Every Rust fence must have an immediately preceding
-  `spi-example` marker that enters the Cargo scenario inventory, or an
-  `spi-example-exempt` marker with a non-empty explanation. Executable examples
-  must use the plain `rust` tag; exempt fragments are reported but are not
-  compiled. Unclassified Rust fences, malformed or misplaced markers, missing
-  scenarios and stale methods fail validation. Rust examples must not be
-  replaced by unrelated duplicate source fixtures.
 - The optional downstream compatibility command is documented in
   [Downstream validation](downstream-validation.md) and its
   [Chinese version](downstream-validation.zh_CN.md). It snapshots the local
@@ -215,12 +206,10 @@ The adapter approach used with `build_registry_with` is demonstrated in the
   their source repositories, overrides `qubit-spi` to the selected checkout,
   and checks default and all-features builds. This is an explicit validation
   entry point; the ordinary project CI does not run these consumers.
-- The executable `inventory-greeter` documentation workspace contains four
-  crates: the service contract, consumer, provider and application. It verifies
-  the linked-provider build, default selection and service creation shown in
-  the guide. Runtime augmentation and sealing are covered by
+- Cross-crate inventory integration tests verify linked-provider builds,
+  default selection and service creation. Runtime augmentation and sealing are covered by
   [registry integration tests](../tests/registry/) and
-  [inventory integration tests](../tests/inventory/), not by this scenario.
+  [inventory integration tests](../tests/inventory/).
 - Inventory entries are sorted by source location, which must be unique within
   each service-family collection. Duplicate locations fail before any factory
   runs. Multiple submissions produced by one outer macro invocation may share

@@ -40,7 +40,6 @@
 
 `lib-greeter` 定义业务接口；应用创建注册表并将其传给消费方，因此启动错误可以正常返回。
 
-<!-- spi-example: three-crates; file: lib-greeter/src/lib.rs -->
 ```rust
 // lib-greeter/src/lib.rs
 use std::{
@@ -103,7 +102,6 @@ impl SyncServiceSpec for GreeterSpec {
 
 `lib-foo` 解析应用设置的默认选择，再创建服务，不自行决定具体后端。
 
-<!-- spi-example: three-crates; file: lib-foo/src/lib.rs -->
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
@@ -122,7 +120,6 @@ pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::
 
 `lib-friendly-greeter` 提供元数据和创建逻辑。仅链接这个 crate 不会自动注册服务提供者。
 
-<!-- spi-example: three-crates; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 // lib-friendly-greeter/src/lib.rs
 use std::sync::Arc;
@@ -168,7 +165,6 @@ impl ProviderMetadata for FriendlyGreeterProvider {
 
 应用创建注册表、注册提供者并设置默认选择，然后将注册表传给业务库。
 
-<!-- spi-example: three-crates; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 use lib_foo::foo;
@@ -207,19 +203,23 @@ resolver = "3"
 | app | `lib-greeter`、`lib-foo`、`lib-friendly-greeter`，分别设置 `path = "../<包名>"` |
 
 将上面四段完整代码放入对应文件，在 workspace 根目录运行 `cargo run -p app`，
-成功时输出 `Hello, Rust!`。[示例验证清单](../tests/fixtures/documentation_examples/scenarios.json)
-保存了检查器使用的完整成员清单；它用路径依赖验证当前源码，自建项目时应改用发布版本。
+成功时输出 `Hello, Rust!`。crate 的同步和异步 Rustdoc 消费示例也断言相同输出，
+并由 `cargo test --locked --doc` 执行。自建项目时，将本地 SPI 路径依赖改为已发布版本。
+Cargo 管理的单 crate 示例位于
+[`examples/greeter_composition.rs`](../examples/greeter_composition.rs)，运行
+`cargo run --example greeter_composition` 即可。`integration_tests` 会运行同一份源码并检查输出。
 
 ## 链接期发现：简化同一个 Greeter 示例
 
 启用 `inventory` 后，服务接口 crate 声明收集点，提供者 crate 提交工厂。
 `lib-foo` 无须改动；应用明确链接提供者并设置默认选择，不再手动调用
 `register`。只有一个提供者时，这会增加一些配置；增加更多独立维护的提供者
-时，应用无须逐个增加注册调用。下面是这一版本的完整文件。
+时，应用无须逐个增加注册调用。下面是这一版本的完整文件。Cargo 管理的跨 crate
+消费测试位于 [`tests/fixtures/provider_inventory/consumer/tests/`](../tests/fixtures/provider_inventory/consumer/tests/)；
+inventory matrix 行会启用 `inventory` feature 并运行这些测试。
 
 ### 1. 服务接口：声明收集点
 
-<!-- spi-example: inventory-greeter; file: lib-greeter/src/lib.rs -->
 ```rust
 // lib-greeter/src/lib.rs
 use std::{
@@ -323,7 +323,6 @@ impl qubit_spi::ServiceProvider<GreeterSpec> for ValidatingGreeterProvider {
 
 ### 2. 消费方：保持原样
 
-<!-- spi-example: inventory-greeter; file: lib-foo/src/lib.rs -->
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
@@ -340,7 +339,6 @@ pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::
 
 ### 3. 提供者：提交工厂
 
-<!-- spi-example: inventory-greeter; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 // lib-friendly-greeter/src/lib.rs
 use std::sync::Arc;
@@ -397,12 +395,10 @@ qubit_spi::submit_sync_provider! {
 crate 进入最终程序；工厂和元数据仍由提供者实现，默认选择仍由应用设置。
 仅在 `Cargo.toml` 中声明依赖，不能保证未被其他代码引用的提供者进入最终程序。
 
-<!-- spi-example: inventory-greeter; file: app/src/greeter_providers.rs -->
 ```rust
 use lib_friendly_greeter as _;
 ```
 
-<!-- spi-example: inventory-greeter; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 mod greeter_providers;
@@ -510,123 +506,10 @@ transform 接收并返回 `Arc<dyn ProviderDefinition<GreeterSpec>>`，自身不
 表示接受请求后的初始化失败。错误分类需要由服务提供者认真判断：如果把所有错误
 都当成缺席，回退成功可能掩盖真正的配置问题。
 
-下面是独立的二进制示例，覆盖别名、回退、默认快照和结构化诊断。添加 `qubit-spi = "0.14"` 依赖，将代码放入 `src/main.rs`，运行 `cargo run`；全部断言通过且没有标准
-输出即表示成功。
-
-<!-- spi-example: guide-sync; file: app/src/main.rs -->
-```rust
-use qubit_spi::error::{ProviderFailure, ProviderFailureKind};
-use qubit_spi::{FallbackPolicy, ProviderCreationTermination, ProviderDescriptor, provider_descriptor};
-use qubit_spi::{ProviderMetadata, ProviderRegistry, ProviderSelection, ServiceProvider};
-use qubit_spi::{ServiceSpec, SyncServiceSpec};
-use std::error::Error;
-use std::io;
-
-struct Greeting;
-
-impl ServiceSpec for Greeting {
-    type Config = String;
-    type Error = io::Error;
-}
-
-impl SyncServiceSpec for Greeting {
-    type Output = String;
-}
-
-struct Backend {
-    remote: bool,
-}
-
-impl ProviderMetadata for Backend {
-    fn descriptor(&self) -> ProviderDescriptor {
-        if self.remote {
-            provider_descriptor!("remote", aliases: ["network"], priority: 100)
-        } else {
-            provider_descriptor!("local", aliases: ["disk"])
-        }
-    }
-}
-
-impl ServiceProvider<Greeting> for Backend {
-    fn create_configured(&self, name: &String) -> Result<String, ProviderFailure<io::Error>> {
-        if self.remote {
-            return Err(ProviderFailure::unavailable(io::Error::new(
-                io::ErrorKind::NotConnected,
-                "remote greeting service is offline",
-            )));
-        }
-        if name.is_empty() {
-            return Err(ProviderFailure::invalid_configuration(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "a name is required",
-            )));
-        }
-        Ok(format!("Hello, {name}!"))
-    }
-}
-
-fn main() -> Result<(), Box<dyn Error>> {
-    let registry = ProviderRegistry::<Greeting>::default();
-    registry.register(Backend { remote: true })?;
-    registry.register(Backend { remote: false })?;
-    let config = String::from("Rust");
-    let chain = ProviderSelection::chain([" NETWORK ", "disk", "local"])?
-        .with_fallback_policy(FallbackPolicy::OnAbsence);
-    registry.set_default_selection(chain.clone())?;
-    let (captured, result) = registry.resolve_default_snapshot();
-    assert_eq!(chain, captured);
-    let snapshot = result?;
-    registry.set_default_selection(ProviderSelection::named("remote")?)?;
-    assert_eq!("Hello, Rust!", snapshot.create_configured(&config)?);
-
-    let error = match registry.resolve()?.create_configured(&config) {
-        Ok(_) => return Err(io::Error::other("expected remote provider to be unavailable").into()),
-        Err(error) => error,
-    };
-    assert_eq!(ProviderCreationTermination::Exhausted, error.termination());
-    assert!(error.is_absence());
-    for attempt in error.attempts() {
-        assert_eq!("remote", attempt.provider_id().as_str());
-        assert_eq!(ProviderFailureKind::Unavailable, attempt.failure().kind());
-        assert_eq!(
-            io::ErrorKind::NotConnected,
-            attempt.failure().error().kind()
-        );
-        assert!(attempt.source().is_some());
-        assert!(!attempt.failure().error().to_string().is_empty());
-    }
-    let stopped = match registry
-        .resolve_selected(&ProviderSelection::auto().with_fallback_policy(FallbackPolicy::Never))?
-        .create_configured(&config)
-    {
-        Ok(_) => return Err(io::Error::other("expected Never policy to stop before local").into()),
-        Err(error) => error,
-    };
-    assert_eq!(
-        ProviderCreationTermination::StoppedByPolicy,
-        stopped.termination()
-    );
-    let failed = match snapshot.create_configured(&String::new()) {
-        Ok(_) => return Err(io::Error::other("expected local provider to reject an empty name").into()),
-        Err(error) => error,
-    };
-    assert_eq!(2, failed.attempts().len());
-    assert!(!failed.is_absence());
-    assert_eq!("local", failed.decisive_attempt().provider_id().as_str());
-    assert!(registry
-        .resolve_selected(&ProviderSelection::chain(["missing", "local"])?)
-        .is_err());
-    assert_eq!(
-        "Hello, Rust!",
-        registry
-            .resolve_selected(&ProviderSelection::chain_allowing_missing([
-                "missing", "disk"
-            ])?,)?
-            .create_configured(&config)?
-    );
-    Ok(())
-}
-```
+下面的独立二进制示例覆盖别名、回退、默认快照和结构化诊断。相同场景的 Cargo 管理源码位于
+[`examples/sync_consumer.rs`](../examples/sync_consumer.rs)。运行
+`cargo run --example sync_consumer`；全部断言通过且没有标准输出即表示成功。
+`integration_tests` 也会运行同一份源码。
 
 聚合错误只包含实际调用过的服务提供者。`attempt.failure()` 取得分类后的错误，
 `attempt.failure().error()` 取得领域错误。将领域错误直接传入 `ProviderFailure`
@@ -642,53 +525,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 ## 异步创建
 
-为下面的独立二进制示例添加 `futures = "0.3"` 依赖。SPI 本身不依赖该执行器。
-注册和解析仍同步执行，只有创建需要等待，并且一次只尝试一个候选。
-
-<!-- spi-example: guide-async; file: app/src/main.rs -->
-```rust
-use qubit_spi::error::ProviderFailure;
-use qubit_spi::{provider_descriptor, ProviderDescriptor, ProviderMetadata, ServiceSpec};
-use qubit_spi::{AsyncProviderRegistry, AsyncServiceProvider, AsyncServiceSpec, ProviderFuture};
-
-struct Greeting;
-
-impl ServiceSpec for Greeting {
-    type Config = String;
-    type Error = std::io::Error;
-}
-
-impl AsyncServiceSpec for Greeting {
-    type Output = String;
-}
-
-struct Friendly;
-
-impl ProviderMetadata for Friendly {
-    fn descriptor(&self) -> ProviderDescriptor {
-        provider_descriptor!("friendly")
-    }
-}
-
-impl AsyncServiceProvider<Greeting> for Friendly {
-    fn create_configured<'a>(
-        &'a self,
-        name: &'a String,
-    ) -> ProviderFuture<'a, Result<String, ProviderFailure<std::io::Error>>> {
-        Box::pin(async move { Ok(format!("Hello, {name}!")) })
-    }
-}
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = AsyncProviderRegistry::<Greeting>::default();
-    registry.register(Friendly)?;
-    let resolver = registry.resolve()?;
-    let config = String::from("Rust");
-    let output = futures::executor::block_on(resolver.create_configured(&config))?;
-    assert_eq!("Hello, Rust!", output);
-    Ok(())
-}
-```
+异步场景的 Cargo 管理源码位于
+[`examples/async_consumer.rs`](../examples/async_consumer.rs)，运行
+`cargo run --example async_consumer` 即可。它使用 dev-dependencies 中的 `futures` 执行器，
+SPI 本身不依赖该执行器。注册和解析仍同步执行，只有创建需要等待，并且一次只尝试一个候选。
+`integration_tests` 也会运行同一份源码。
 
 `ProviderFuture<'a, T>` 是可发送的装箱 future，在 `'a` 期间借用服务提供者和配置。
 异步配置必须满足 `Sync`，异步输出必须满足 `Send + 'static`；同步输出没有对应的
@@ -741,7 +582,7 @@ SPI 不保证每次输出都对应新分配的底层资源。服务创建成功�
 [设计说明](design.zh_CN.md) 解释锁、快照和性能决策；
 [生态对比](ecosystem-comparison.zh_CN.md) 说明本 crate 与相关方案的职责和取舍。
 
-标准 CI 的 `verify` 任务负责验证发布包，项目钩子负责运行双语文档中的示例。
-在本地可通过 `./.infra/bin/project-ci-check.sh` 单独运行文档检查。
-需要格式化时，运行 `./.infra/bin/align-ci.sh`。
+标准 CI 的 `verify` 任务负责验证发布包，Cargo 会运行 crate 的 Rustdoc 示例。
+在本地运行 `cargo test --doc` 检查这些示例，运行 `./.infra/bin/align-ci.sh` 格式化。
+没有项目本地 hook 时，共享的 `./.infra/bin/project-ci-check.sh` wrapper 会直接成功返回。
 [README](../README.zh_CN.md)

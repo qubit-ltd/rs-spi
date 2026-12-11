@@ -40,7 +40,6 @@ The four files show the service contract, consumer, provider and application.
 `lib-greeter` owns the business interface. The application creates the registry
 and passes it to consumers, so startup errors can be returned normally.
 
-<!-- spi-example: three-crates; file: lib-greeter/src/lib.rs -->
 ```rust
 // lib-greeter/src/lib.rs
 use std::{
@@ -103,7 +102,6 @@ impl SyncServiceSpec for GreeterSpec {
 
 `lib-foo` resolves the application-defined default and creates the service. It does not choose a concrete backend.
 
-<!-- spi-example: three-crates; file: lib-foo/src/lib.rs -->
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
@@ -122,7 +120,6 @@ pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::
 
 `lib-friendly-greeter` supplies metadata and construction. Merely linking this crate does not register its provider.
 
-<!-- spi-example: three-crates; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 // lib-friendly-greeter/src/lib.rs
 use std::sync::Arc;
@@ -168,7 +165,6 @@ impl ProviderMetadata for FriendlyGreeterProvider {
 
 The application creates the registry, registers providers and sets the default before invoking library consumers.
 
-<!-- spi-example: three-crates; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 use lib_foo::foo;
@@ -189,7 +185,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Put the four files in a Cargo workspace and run `cargo run -p app`; the output is
 `Hello, Rust!`. The [user guide](doc/user_guide.md#run-the-example) has the
-workspace manifest and local dependencies.
+workspace manifest and local dependencies. A Cargo-managed runnable version is
+[`examples/greeter_composition.rs`](examples/greeter_composition.rs); run it with
+`cargo run --example greeter_composition`. The `integration_tests` target tests
+this same source and checks the `Hello, Rust!` result.
 
 ## With `inventory`
 
@@ -199,7 +198,6 @@ one registry from the providers it links.
 
 In `lib-greeter/src/lib.rs`, declare the collection:
 
-<!-- spi-example: readme-inventory; file: lib-greeter/src/lib.rs -->
 ```rust
 qubit_spi::declare_sync_provider_inventory! {
     pub mod providers {
@@ -210,7 +208,6 @@ qubit_spi::declare_sync_provider_inventory! {
 
 In `lib-friendly-greeter/src/lib.rs`, submit its factory:
 
-<!-- spi-example: readme-inventory; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 qubit_spi::submit_sync_provider! {
     inventory_entry = lib_greeter::providers::Entry;
@@ -221,7 +218,6 @@ qubit_spi::submit_sync_provider! {
 
 List provider crates in `app/src/greeter_providers.rs`:
 
-<!-- spi-example: readme-inventory; file: app/src/greeter_providers.rs -->
 ```rust
 use lib_friendly_greeter as _;
 ```
@@ -235,7 +231,6 @@ alone does not guarantee that an otherwise unused provider crate is linked.
 In `app/src/main.rs`, include that file and build the registry. This replaces
 the explicit `register` call from the first example:
 
-<!-- spi-example: readme-inventory; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 mod greeter_providers;
@@ -253,7 +248,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Enable `qubit-spi = { version = "0.14", features = ["inventory"] }` in the
 participating crates. The [complete runnable version](doc/user_guide.md#link-time-discovery-for-the-same-greeter)
-shows all files and explains how to handle inventory conflicts.
+shows all files and explains how to handle inventory conflicts. Cargo-managed
+cross-crate consumer targets are in
+[`tests/fixtures/provider_inventory/consumer/tests/`](tests/fixtures/provider_inventory/consumer/tests/);
+the inventory matrix row runs them with the `inventory` feature enabled.
 
 ## When to Use It
 

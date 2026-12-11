@@ -45,7 +45,6 @@ files show registration, selection and service creation.
 `lib-greeter` owns the business interface. The application creates the registry
 and passes it to consumers, so startup errors can be returned normally.
 
-<!-- spi-example: three-crates; file: lib-greeter/src/lib.rs -->
 ```rust
 // lib-greeter/src/lib.rs
 use std::{
@@ -108,7 +107,6 @@ impl SyncServiceSpec for GreeterSpec {
 
 `lib-foo` resolves the application-defined default and creates the service. It does not choose a concrete backend.
 
-<!-- spi-example: three-crates; file: lib-foo/src/lib.rs -->
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
@@ -127,7 +125,6 @@ pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::
 
 `lib-friendly-greeter` supplies metadata and construction. Merely linking this crate does not register its provider.
 
-<!-- spi-example: three-crates; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 // lib-friendly-greeter/src/lib.rs
 use std::sync::Arc;
@@ -173,7 +170,6 @@ impl ProviderMetadata for FriendlyGreeterProvider {
 
 The application creates the registry, registers providers and sets the default before invoking library consumers.
 
-<!-- spi-example: three-crates; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 use lib_foo::foo;
@@ -213,10 +209,13 @@ Add the following local dependencies to the members' `[dependencies]` tables:
 
 The four source files above are complete. From the workspace root run
 `cargo run -p app`; successful composition prints `Hello, Rust!`.
-The [validation manifest](../tests/fixtures/documentation_examples/scenarios.json)
-contains complete member manifests used to compile these exact blocks against
-the checkout; replace its SPI path dependency with the published version when
-building your own project.
+Replace the local SPI path dependency with the published version when building
+your own project. The crate's synchronous and asynchronous Rustdoc consumer
+examples assert the same greeting, and `cargo test --locked --doc` runs them.
+The single-package runnable version is
+[`examples/greeter_composition.rs`](../examples/greeter_composition.rs); run it
+with `cargo run --example greeter_composition`. `integration_tests` runs the same
+source and checks its output.
 
 ## Link-Time Discovery for the Same Greeter
 
@@ -225,10 +224,12 @@ a factory. `lib-foo` stays exactly as above. The application links provider
 crates and selects a default without calling `register`. These are the complete
 alternative source files. This adds setup for one provider, but keeps explicit
 registration calls out of the application as more provider crates are added.
+The Cargo-managed cross-crate consumer tests are in
+[`tests/fixtures/provider_inventory/consumer/tests/`](../tests/fixtures/provider_inventory/consumer/tests/);
+the inventory matrix row runs them with the `inventory` feature enabled.
 
 ### 1. Contract: declare the collection
 
-<!-- spi-example: inventory-greeter; file: lib-greeter/src/lib.rs -->
 ```rust
 // lib-greeter/src/lib.rs
 use std::{
@@ -332,7 +333,6 @@ impl qubit_spi::ServiceProvider<GreeterSpec> for ValidatingGreeterProvider {
 
 ### 2. Consumer: unchanged
 
-<!-- spi-example: inventory-greeter; file: lib-foo/src/lib.rs -->
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
@@ -349,7 +349,6 @@ pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::
 
 ### 3. Provider: submit the factory
 
-<!-- spi-example: inventory-greeter; file: lib-friendly-greeter/src/lib.rs -->
 ```rust
 // lib-friendly-greeter/src/lib.rs
 use std::sync::Arc;
@@ -408,12 +407,10 @@ Each provider owns its factory and metadata, while the application still
 chooses the default. A Cargo dependency alone does not guarantee that an
 otherwise unused provider crate is linked.
 
-<!-- spi-example: inventory-greeter; file: app/src/greeter_providers.rs -->
 ```rust
 use lib_friendly_greeter as _;
 ```
 
-<!-- spi-example: inventory-greeter; file: app/src/main.rs -->
 ```rust
 // app/src/main.rs
 mod greeter_providers;
@@ -539,123 +536,10 @@ Providers must classify errors deliberately: reporting every error as absence ca
 hide broken configuration behind an apparently successful fallback.
 
 The next standalone binary combines aliases, fallback, captured defaults and
-structured errors. Add `qubit-spi = "0.14"` and put this block
-in `src/main.rs`. Run `cargo run`; success means all assertions pass without stdout.
-
-<!-- spi-example: guide-sync; file: app/src/main.rs -->
-```rust
-use qubit_spi::error::{ProviderFailure, ProviderFailureKind};
-use qubit_spi::{FallbackPolicy, ProviderCreationTermination, ProviderDescriptor, provider_descriptor};
-use qubit_spi::{ProviderMetadata, ProviderRegistry, ProviderSelection, ServiceProvider};
-use qubit_spi::{ServiceSpec, SyncServiceSpec};
-use std::error::Error;
-use std::io;
-
-struct Greeting;
-
-impl ServiceSpec for Greeting {
-    type Config = String;
-    type Error = io::Error;
-}
-
-impl SyncServiceSpec for Greeting {
-    type Output = String;
-}
-
-struct Backend {
-    remote: bool,
-}
-
-impl ProviderMetadata for Backend {
-    fn descriptor(&self) -> ProviderDescriptor {
-        if self.remote {
-            provider_descriptor!("remote", aliases: ["network"], priority: 100)
-        } else {
-            provider_descriptor!("local", aliases: ["disk"])
-        }
-    }
-}
-
-impl ServiceProvider<Greeting> for Backend {
-    fn create_configured(&self, name: &String) -> Result<String, ProviderFailure<io::Error>> {
-        if self.remote {
-            return Err(ProviderFailure::unavailable(io::Error::new(
-                io::ErrorKind::NotConnected,
-                "remote greeting service is offline",
-            )));
-        }
-        if name.is_empty() {
-            return Err(ProviderFailure::invalid_configuration(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "a name is required",
-            )));
-        }
-        Ok(format!("Hello, {name}!"))
-    }
-}
-
-fn main() -> Result<(), Box<dyn Error>> {
-    let registry = ProviderRegistry::<Greeting>::default();
-    registry.register(Backend { remote: true })?;
-    registry.register(Backend { remote: false })?;
-    let config = String::from("Rust");
-    let chain = ProviderSelection::chain([" NETWORK ", "disk", "local"])?
-        .with_fallback_policy(FallbackPolicy::OnAbsence);
-    registry.set_default_selection(chain.clone())?;
-    let (captured, result) = registry.resolve_default_snapshot();
-    assert_eq!(chain, captured);
-    let snapshot = result?;
-    registry.set_default_selection(ProviderSelection::named("remote")?)?;
-    assert_eq!("Hello, Rust!", snapshot.create_configured(&config)?);
-
-    let error = match registry.resolve()?.create_configured(&config) {
-        Ok(_) => return Err(io::Error::other("expected remote provider to be unavailable").into()),
-        Err(error) => error,
-    };
-    assert_eq!(ProviderCreationTermination::Exhausted, error.termination());
-    assert!(error.is_absence());
-    for attempt in error.attempts() {
-        assert_eq!("remote", attempt.provider_id().as_str());
-        assert_eq!(ProviderFailureKind::Unavailable, attempt.failure().kind());
-        assert_eq!(
-            io::ErrorKind::NotConnected,
-            attempt.failure().error().kind()
-        );
-        assert!(attempt.source().is_some());
-        assert!(!attempt.failure().error().to_string().is_empty());
-    }
-    let stopped = match registry
-        .resolve_selected(&ProviderSelection::auto().with_fallback_policy(FallbackPolicy::Never))?
-        .create_configured(&config)
-    {
-        Ok(_) => return Err(io::Error::other("expected Never policy to stop before local").into()),
-        Err(error) => error,
-    };
-    assert_eq!(
-        ProviderCreationTermination::StoppedByPolicy,
-        stopped.termination()
-    );
-    let failed = match snapshot.create_configured(&String::new()) {
-        Ok(_) => return Err(io::Error::other("expected local provider to reject an empty name").into()),
-        Err(error) => error,
-    };
-    assert_eq!(2, failed.attempts().len());
-    assert!(!failed.is_absence());
-    assert_eq!("local", failed.decisive_attempt().provider_id().as_str());
-    assert!(registry
-        .resolve_selected(&ProviderSelection::chain(["missing", "local"])?)
-        .is_err());
-    assert_eq!(
-        "Hello, Rust!",
-        registry
-            .resolve_selected(&ProviderSelection::chain_allowing_missing([
-                "missing", "disk"
-            ])?,)?
-            .create_configured(&config)?
-    );
-    Ok(())
-}
-```
+structured errors. Its Cargo-managed source is
+[`examples/sync_consumer.rs`](../examples/sync_consumer.rs). Run
+`cargo run --example sync_consumer`; success means its assertions pass without
+stdout. The `integration_tests` target runs the same source automatically.
 
 A resolver error contains only actual calls. `attempt.failure()` retains the
 classified failure; `attempt.failure().error()` accesses the domain error. Pass
@@ -672,54 +556,12 @@ SPI does not log or emit telemetry.
 
 ## Asynchronous Creation
 
-Add `futures = "0.3"` to the standalone binary's dependencies for this example.
-The library itself does not depend on this executor. Registration and resolution
-remain synchronous; only creation is awaited, one candidate at a time.
-
-<!-- spi-example: guide-async; file: app/src/main.rs -->
-```rust
-use qubit_spi::error::ProviderFailure;
-use qubit_spi::{provider_descriptor, ProviderDescriptor, ProviderMetadata, ServiceSpec};
-use qubit_spi::{AsyncProviderRegistry, AsyncServiceProvider, AsyncServiceSpec, ProviderFuture};
-
-struct Greeting;
-
-impl ServiceSpec for Greeting {
-    type Config = String;
-    type Error = std::io::Error;
-}
-
-impl AsyncServiceSpec for Greeting {
-    type Output = String;
-}
-
-struct Friendly;
-
-impl ProviderMetadata for Friendly {
-    fn descriptor(&self) -> ProviderDescriptor {
-        provider_descriptor!("friendly")
-    }
-}
-
-impl AsyncServiceProvider<Greeting> for Friendly {
-    fn create_configured<'a>(
-        &'a self,
-        name: &'a String,
-    ) -> ProviderFuture<'a, Result<String, ProviderFailure<std::io::Error>>> {
-        Box::pin(async move { Ok(format!("Hello, {name}!")) })
-    }
-}
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = AsyncProviderRegistry::<Greeting>::default();
-    registry.register(Friendly)?;
-    let resolver = registry.resolve()?;
-    let config = String::from("Rust");
-    let output = futures::executor::block_on(resolver.create_configured(&config))?;
-    assert_eq!("Hello, Rust!", output);
-    Ok(())
-}
-```
+The Cargo-managed asynchronous example is
+[`examples/async_consumer.rs`](../examples/async_consumer.rs). Run
+`cargo run --example async_consumer`; it uses the `futures` executor from the
+crate's development dependencies. The library itself does not depend on this
+executor. Registration and resolution remain synchronous; only creation is
+awaited, one candidate at a time. `integration_tests` executes the same source.
 
 `ProviderFuture<'a, T>` is a boxed sendable future borrowing provider/configuration
 for `'a`. Async configuration must be `Sync`; async output is `Send + 'static`.
@@ -784,8 +626,9 @@ facade around the registry as shown by the explicit registration example. Consul
 the [design](design.md) for lock, snapshot and performance decisions, and the
 [ecosystem comparison](ecosystem-comparison.md) for scope and trade-offs against related approaches.
 
-Standard CI verifies the publishable archive through its `verify` task and runs the
-bilingual documentation examples through the project hook. To run the documentation
-checks locally, use `./.infra/bin/project-ci-check.sh`. Run
-`./.infra/bin/align-ci.sh` to format.
+Standard CI verifies the publishable archive through its `verify` task and runs
+the crate's Rustdoc examples with Cargo. Run `cargo test --doc` to check these
+examples locally, and `./.infra/bin/align-ci.sh` to format.
+The shared `./.infra/bin/project-ci-check.sh` wrapper exits successfully when
+the project has no local hook.
 [README](../README.md)

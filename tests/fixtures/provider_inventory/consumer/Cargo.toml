@@ -3,6 +3,7 @@ name = "consumer"
 version = "0.0.0"
 edition = "2024"
 publish = false
+autotests = false
 
 [dependencies]
 futures = "^0.3"
@@ -12,3 +13,23 @@ provider-beta = { path = "../provider-beta" }
 provider-duplicate = { path = "../provider-duplicate" }
 service-contract = { path = "../service-contract" }
 spi = { package = "qubit-spi", path = "../../../../", features = ["inventory"], version = "^0.14" }
+
+[[test]]
+name = "linked_sync"
+path = "tests/linked_sync.rs"
+
+[[test]]
+name = "unlinked_beta"
+path = "tests/unlinked_beta.rs"
+
+[[test]]
+name = "duplicate_sync"
+path = "tests/duplicate_sync.rs"
+
+[[test]]
+name = "linked_async"
+path = "tests/linked_async.rs"
+
+[[test]]
+name = "renamed_spi"
+path = "tests/renamed_spi.rs"

@@ -5,7 +5,7 @@
 //
 //    Licensed under the Apache License, Version 2.0.
 // =============================================================================
-//! Subprocess support for the cross-crate inventory fixture.
+//! Subprocess support for the cross-crate inventory test fixture.
 
 use std::collections::BTreeMap;
 use std::env;
@@ -19,7 +19,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
 static TARGET_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
-const FIXTURE_BINARIES: [&str; 5] = [
+const FIXTURE_TESTS: [&str; 5] = [
     "linked_sync",
     "unlinked_beta",
     "duplicate_sync",
@@ -28,11 +28,11 @@ const FIXTURE_BINARIES: [&str; 5] = [
 ];
 static FIXTURE_OUTPUTS: OnceLock<BTreeMap<&'static str, Output>> = OnceLock::new();
 
-/// Runs one fixture binary from a shared, isolated Cargo build batch.
+/// Runs one fixture integration test from a shared, isolated Cargo build batch.
 ///
 /// # Parameters
 ///
-/// * `binary` - Consumer binary that demonstrates one linked-provider case.
+/// * `test` - Consumer integration test that checks one provider-linking case.
 ///
 /// # Returns
 ///
@@ -41,28 +41,28 @@ static FIXTURE_OUTPUTS: OnceLock<BTreeMap<&'static str, Output>> = OnceLock::new
 /// # Panics
 ///
 /// Panics when the fixture location cannot be resolved or Cargo cannot start.
-pub(crate) fn run(binary: &str) -> Output {
-    assert!(FIXTURE_BINARIES.contains(&binary), "unknown fixture binary: {binary}");
+pub(crate) fn run(test: &str) -> Output {
+    assert!(FIXTURE_TESTS.contains(&test), "unknown fixture test: {test}");
     FIXTURE_OUTPUTS
         .get_or_init(run_all)
-        .get(binary)
-        .expect("the fixture batch must contain every declared binary")
+        .get(test)
+        .expect("the fixture batch must contain every declared test")
         .clone()
 }
 
-/// Runs all fixture binaries sequentially with one reusable temporary target.
+/// Runs all fixture tests sequentially with one reusable temporary target.
 fn run_all() -> BTreeMap<&'static str, Output> {
     let fixture_root = fixture_root();
     let target = TemporaryTargetDir::new("batch");
     let mut outputs = BTreeMap::new();
-    for binary in FIXTURE_BINARIES {
+    for test in FIXTURE_TESTS {
         let output = Command::new("cargo")
-            .args(["run", "--quiet", "--offline", "--locked", "--bin", binary])
+            .args(["test", "--quiet", "--offline", "--locked", "--test", test])
             .current_dir(&fixture_root)
             .env("CARGO_TARGET_DIR", target.path())
             .output()
             .expect("fixture Cargo process must start");
-        outputs.insert(binary, output);
+        outputs.insert(test, output);
     }
     outputs
 }
@@ -94,17 +94,17 @@ impl TemporaryTargetDir {
     ///
     /// # Parameters
     ///
-    /// * `binary` - Binary name used only to make the temporary path readable.
+    /// * `purpose` - Test target name used only to make the temporary path readable.
     ///
     /// # Returns
     ///
     /// An RAII cleanup guard for the allocated target directory.
-    fn new(binary: &str) -> Self {
+    fn new(purpose: &str) -> Self {
         let sequence = TARGET_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let path = env::temp_dir().join(format!(
             "qubit-spi-provider-inventory-{}-{}-{sequence}",
             std::process::id(),
-            binary
+            purpose
         ));
         fs::create_dir(&path).expect("fixture temporary target directory must be unique");
         Self { path }
