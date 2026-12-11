@@ -14,7 +14,7 @@ extern crate self as inventory_test_contract;
 pub(crate) use common::external_string_spec::ExternalStringSpec;
 
 mod common;
-mod documented_examples;
+mod documented_examples_tests;
 mod error;
 #[cfg(feature = "inventory")]
 mod inventory;

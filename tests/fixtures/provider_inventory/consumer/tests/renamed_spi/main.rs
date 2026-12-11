@@ -1,10 +1,17 @@
+// =============================================================================
+//    Copyright (c) 2025 - 2026 Haixing Hu.
+//
+//    SPDX-License-Identifier: Apache-2.0
+//
+//    Licensed under the Apache License, Version 2.0.
+// =============================================================================
 use provider_alpha as _;
 use provider_beta as _;
 use service_contract::sync_providers::build_registry;
 use spi::ProviderSelection;
 
 #[test]
-fn renamed_spi_dependency_preserves_macro_hygiene_and_collection() {
+fn test_renamed_spi_dependency_preserves_macro_hygiene_and_collection() {
     let registry = build_registry().expect("alpha should register");
 
     assert_eq!(

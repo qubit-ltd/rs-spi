@@ -181,9 +181,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 将四个文件放入 Cargo workspace，运行 `cargo run -p app`，输出为
 `Hello, Rust!`。workspace 清单和本地依赖见[用户指南](doc/user_guide.zh_CN.md#运行示例)。
 也可以运行 Cargo 管理的单 crate 示例
-[`examples/greeter_composition.rs`](examples/greeter_composition.rs)：执行
-`cargo run --example greeter_composition`。`integration_tests` 会运行同一份源码并断言
-结果为 `Hello, Rust!`。
+[`greeter_composition` 示例](tests/documented_examples_tests/greeter_composition_tests.rs)：执行
+`cargo run --example greeter_composition`。`integration_tests` 会断言结果为 `Hello, Rust!`。
 
 ## 使用 `inventory` 简化注册
 

@@ -7,9 +7,15 @@
 // =============================================================================
 //! Asynchronous consumer scenario from the user guide.
 
+use qubit_spi::AsyncProviderRegistry;
+use qubit_spi::AsyncServiceProvider;
+use qubit_spi::AsyncServiceSpec;
+use qubit_spi::ProviderDescriptor;
+use qubit_spi::ProviderFuture;
+use qubit_spi::ProviderMetadata;
+use qubit_spi::ServiceSpec;
 use qubit_spi::error::ProviderFailure;
-use qubit_spi::{provider_descriptor, AsyncProviderRegistry, AsyncServiceProvider};
-use qubit_spi::{AsyncServiceSpec, ProviderDescriptor, ProviderFuture, ProviderMetadata, ServiceSpec};
+use qubit_spi::provider_descriptor;
 
 struct Greeting;
 
@@ -48,6 +54,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let output = futures::executor::block_on(resolver.create_configured(&config))?;
     assert_eq!("Hello, Rust!", output);
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn test_async_consumer_scenario_assertions_pass() {
+    run().expect("asynchronous consumer scenario succeeds");
 }
 
 #[cfg(not(test))]

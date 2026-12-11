@@ -94,7 +94,8 @@ impl TemporaryTargetDir {
     ///
     /// # Parameters
     ///
-    /// * `purpose` - Test target name used only to make the temporary path readable.
+    /// * `purpose` - Test target name used only to make the temporary path
+    ///   readable.
     ///
     /// # Returns
     ///

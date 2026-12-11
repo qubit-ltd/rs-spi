@@ -16,7 +16,7 @@ spi = { package = "qubit-spi", path = "../../../../", features = ["inventory"], 
 
 [[test]]
 name = "linked_sync"
-path = "tests/linked_sync.rs"
+path = "tests/linked_sync/main.rs"
 
 [[test]]
 name = "unlinked_beta"
@@ -24,12 +24,12 @@ path = "tests/unlinked_beta.rs"
 
 [[test]]
 name = "duplicate_sync"
-path = "tests/duplicate_sync.rs"
+path = "tests/duplicate_sync/main.rs"
 
 [[test]]
 name = "linked_async"
-path = "tests/linked_async.rs"
+path = "tests/linked_async_tests.rs"
 
 [[test]]
 name = "renamed_spi"
-path = "tests/renamed_spi.rs"
+path = "tests/renamed_spi/main.rs"

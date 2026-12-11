@@ -206,7 +206,7 @@ resolver = "3"
 成功时输出 `Hello, Rust!`。crate 的同步和异步 Rustdoc 消费示例也断言相同输出，
 并由 `cargo test --locked --doc` 执行。自建项目时，将本地 SPI 路径依赖改为已发布版本。
 Cargo 管理的单 crate 示例位于
-[`examples/greeter_composition.rs`](../examples/greeter_composition.rs)，运行
+[`greeter_composition` 示例](../tests/documented_examples_tests/greeter_composition_tests.rs)，运行
 `cargo run --example greeter_composition` 即可。`integration_tests` 会运行同一份源码并检查输出。
 
 ## 链接期发现：简化同一个 Greeter 示例
@@ -507,7 +507,7 @@ transform 接收并返回 `Arc<dyn ProviderDefinition<GreeterSpec>>`，自身不
 都当成缺席，回退成功可能掩盖真正的配置问题。
 
 下面的独立二进制示例覆盖别名、回退、默认快照和结构化诊断。相同场景的 Cargo 管理源码位于
-[`examples/sync_consumer.rs`](../examples/sync_consumer.rs)。运行
+[`sync_consumer` 示例](../tests/documented_examples_tests/sync_consumer_tests.rs)。运行
 `cargo run --example sync_consumer`；全部断言通过且没有标准输出即表示成功。
 `integration_tests` 也会运行同一份源码。
 
@@ -526,7 +526,7 @@ transform 接收并返回 `Arc<dyn ProviderDefinition<GreeterSpec>>`，自身不
 ## 异步创建
 
 异步场景的 Cargo 管理源码位于
-[`examples/async_consumer.rs`](../examples/async_consumer.rs)，运行
+[`async_consumer` 示例](../tests/documented_examples_tests/async_consumer_tests.rs)，运行
 `cargo run --example async_consumer` 即可。它使用 dev-dependencies 中的 `futures` 执行器，
 SPI 本身不依赖该执行器。注册和解析仍同步执行，只有创建需要等待，并且一次只尝试一个候选。
 `integration_tests` 也会运行同一份源码。

@@ -11,9 +11,15 @@ use std::error::Error;
 use std::fmt;
 use std::sync::Arc;
 
+use qubit_spi::ProviderDescriptor;
+use qubit_spi::ProviderMetadata;
+use qubit_spi::ProviderRegistry;
+use qubit_spi::ProviderSelection;
+use qubit_spi::ServiceProvider;
+use qubit_spi::ServiceSpec;
+use qubit_spi::SyncServiceSpec;
 use qubit_spi::error::ProviderFailure;
-use qubit_spi::{ProviderDescriptor, ProviderMetadata, ProviderRegistry, ProviderSelection};
-use qubit_spi::{ServiceProvider, ServiceSpec, SyncServiceSpec, provider_descriptor};
+use qubit_spi::provider_descriptor;
 
 trait Greeter: Send + Sync {
     fn greet(&self, name: &str) -> String;
@@ -67,10 +73,7 @@ impl Greeter for FriendlyGreeter {
 struct FriendlyGreeterProvider;
 
 impl ServiceProvider<GreeterSpec> for FriendlyGreeterProvider {
-    fn create_configured(
-        &self,
-        config: &GreeterConfig,
-    ) -> Result<Arc<dyn Greeter>, ProviderFailure<GreeterError>> {
+    fn create_configured(&self, config: &GreeterConfig) -> Result<Arc<dyn Greeter>, ProviderFailure<GreeterError>> {
         Ok(Arc::new(FriendlyGreeter {
             prefix: config.prefix.clone(),
         }))
@@ -95,6 +98,12 @@ pub fn greeting() -> Result<String, Box<dyn Error>> {
     registry.register(FriendlyGreeterProvider)?;
     registry.set_default_selection(ProviderSelection::named("friendly")?)?;
     consume(&registry)
+}
+
+#[cfg(test)]
+#[test]
+fn test_greeter_composition_returns_documented_greeting() {
+    assert_eq!("Hello, Rust!", greeting().expect("composition succeeds"));
 }
 
 #[cfg(not(test))]

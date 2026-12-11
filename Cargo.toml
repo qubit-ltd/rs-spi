@@ -40,6 +40,18 @@ features = ["inventory"]
 name = "integration_tests"
 path = "tests/mod.rs"
 
+[[example]]
+name = "async_consumer"
+path = "tests/documented_examples_tests/async_consumer_tests.rs"
+
+[[example]]
+name = "greeter_composition"
+path = "tests/documented_examples_tests/greeter_composition_tests.rs"
+
+[[example]]
+name = "sync_consumer"
+path = "tests/documented_examples_tests/sync_consumer_tests.rs"
+
 [[bench]]
 name = "registry_resolution"
 harness = false

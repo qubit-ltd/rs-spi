@@ -42,7 +42,8 @@ fn test_renamed_spi_dependency_preserves_macro_hygiene() {
     assert_fixture_succeeds("renamed_spi");
 }
 
-/// Runs one fixture test and checks that Cargo does not pollute fixture sources.
+/// Runs one fixture test and checks that Cargo does not pollute fixture
+/// sources.
 ///
 /// # Parameters
 ///

@@ -7,12 +7,21 @@
 // =============================================================================
 //! Synchronous consumer scenario from the user guide.
 
-use qubit_spi::error::{ProviderFailure, ProviderFailureKind};
-use qubit_spi::{FallbackPolicy, ProviderCreationTermination, ProviderDescriptor, provider_descriptor};
-use qubit_spi::{ProviderMetadata, ProviderRegistry, ProviderSelection, ServiceProvider};
-use qubit_spi::{ServiceSpec, SyncServiceSpec};
 use std::error::Error;
 use std::io;
+
+use qubit_spi::FallbackPolicy;
+use qubit_spi::ProviderCreationTermination;
+use qubit_spi::ProviderDescriptor;
+use qubit_spi::ProviderMetadata;
+use qubit_spi::ProviderRegistry;
+use qubit_spi::ProviderSelection;
+use qubit_spi::ServiceProvider;
+use qubit_spi::ServiceSpec;
+use qubit_spi::SyncServiceSpec;
+use qubit_spi::error::ProviderFailure;
+use qubit_spi::error::ProviderFailureKind;
+use qubit_spi::provider_descriptor;
 
 struct Greeting;
 
@@ -63,8 +72,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     registry.register(Backend { remote: true })?;
     registry.register(Backend { remote: false })?;
     let config = String::from("Rust");
-    let chain = ProviderSelection::chain([" NETWORK ", "disk", "local"])?
-        .with_fallback_policy(FallbackPolicy::OnAbsence);
+    let chain =
+        ProviderSelection::chain([" NETWORK ", "disk", "local"])?.with_fallback_policy(FallbackPolicy::OnAbsence);
     registry.set_default_selection(chain.clone())?;
     let (captured, result) = registry.resolve_default_snapshot();
     assert_eq!(chain, captured);
@@ -81,10 +90,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     for attempt in error.attempts() {
         assert_eq!("remote", attempt.provider_id().as_str());
         assert_eq!(ProviderFailureKind::Unavailable, attempt.failure().kind());
-        assert_eq!(
-            io::ErrorKind::NotConnected,
-            attempt.failure().error().kind()
-        );
+        assert_eq!(io::ErrorKind::NotConnected, attempt.failure().error().kind());
         assert!(attempt.source().is_some());
         assert!(!attempt.failure().error().to_string().is_empty());
     }
@@ -95,10 +101,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         Ok(_) => return Err(io::Error::other("expected Never policy to stop before local").into()),
         Err(error) => error,
     };
-    assert_eq!(
-        ProviderCreationTermination::StoppedByPolicy,
-        stopped.termination()
-    );
+    assert_eq!(ProviderCreationTermination::StoppedByPolicy, stopped.termination());
     let failed = match snapshot.create_configured(&String::new()) {
         Ok(_) => return Err(io::Error::other("expected local provider to reject an empty name").into()),
         Err(error) => error,
@@ -106,18 +109,24 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     assert_eq!(2, failed.attempts().len());
     assert!(!failed.is_absence());
     assert_eq!("local", failed.decisive_attempt().provider_id().as_str());
-    assert!(registry
-        .resolve_selected(&ProviderSelection::chain(["missing", "local"])?)
-        .is_err());
+    assert!(
+        registry
+            .resolve_selected(&ProviderSelection::chain(["missing", "local"])?)
+            .is_err()
+    );
     assert_eq!(
         "Hello, Rust!",
         registry
-            .resolve_selected(&ProviderSelection::chain_allowing_missing([
-                "missing", "disk"
-            ])?)?
+            .resolve_selected(&ProviderSelection::chain_allowing_missing(["missing", "disk"])?)?
             .create_configured(&config)?
     );
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn test_sync_consumer_scenario_assertions_pass() {
+    run().expect("synchronous consumer scenario succeeds");
 }
 
 #[cfg(not(test))]

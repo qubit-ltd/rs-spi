@@ -186,9 +186,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Put the four files in a Cargo workspace and run `cargo run -p app`; the output is
 `Hello, Rust!`. The [user guide](doc/user_guide.md#run-the-example) has the
 workspace manifest and local dependencies. A Cargo-managed runnable version is
-[`examples/greeter_composition.rs`](examples/greeter_composition.rs); run it with
-`cargo run --example greeter_composition`. The `integration_tests` target tests
-this same source and checks the `Hello, Rust!` result.
+[`greeter_composition` example](tests/documented_examples_tests/greeter_composition_tests.rs); run it with
+`cargo run --example greeter_composition`. The `integration_tests` target
+checks the `Hello, Rust!` result.
 
 ## With `inventory`
 

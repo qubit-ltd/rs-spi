@@ -213,7 +213,7 @@ Replace the local SPI path dependency with the published version when building
 your own project. The crate's synchronous and asynchronous Rustdoc consumer
 examples assert the same greeting, and `cargo test --locked --doc` runs them.
 The single-package runnable version is
-[`examples/greeter_composition.rs`](../examples/greeter_composition.rs); run it
+[`greeter_composition` example](../tests/documented_examples_tests/greeter_composition_tests.rs); run it
 with `cargo run --example greeter_composition`. `integration_tests` runs the same
 source and checks its output.
 
@@ -537,7 +537,7 @@ hide broken configuration behind an apparently successful fallback.
 
 The next standalone binary combines aliases, fallback, captured defaults and
 structured errors. Its Cargo-managed source is
-[`examples/sync_consumer.rs`](../examples/sync_consumer.rs). Run
+[`sync_consumer` example](../tests/documented_examples_tests/sync_consumer_tests.rs). Run
 `cargo run --example sync_consumer`; success means its assertions pass without
 stdout. The `integration_tests` target runs the same source automatically.
 
@@ -557,7 +557,7 @@ SPI does not log or emit telemetry.
 ## Asynchronous Creation
 
 The Cargo-managed asynchronous example is
-[`examples/async_consumer.rs`](../examples/async_consumer.rs). Run
+[`async_consumer` example](../tests/documented_examples_tests/async_consumer_tests.rs). Run
 `cargo run --example async_consumer`; it uses the `futures` executor from the
 crate's development dependencies. The library itself does not depend on this
 executor. Registration and resolution remain synchronous; only creation is
