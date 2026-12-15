@@ -124,16 +124,16 @@ dependencies = [
 
 [[package]]
 name = "qubit-collections"
-version = "0.2.8"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9232700319ca90bc6dbbc9de15f7b5b5456abffb0a2f53b7f38f04fbcbcfccc8"
+checksum = "169854a5291bbf5e34508f2aa42a45bb4125b6cb7f4af49e95da046414fcf0ec"
 dependencies = [
  "hashbrown",
 ]
 
 [[package]]
 name = "qubit-spi"
-version = "0.14.6"
+version = "0.15.0"
 dependencies = [
  "parking_lot",
  "qubit-collections",

@@ -34,9 +34,9 @@ checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "bitflags"
@@ -384,16 +384,16 @@ dependencies = [
 
 [[package]]
 name = "qubit-collections"
-version = "0.2.8"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9232700319ca90bc6dbbc9de15f7b5b5456abffb0a2f53b7f38f04fbcbcfccc8"
+checksum = "169854a5291bbf5e34508f2aa42a45bb4125b6cb7f4af49e95da046414fcf0ec"
 dependencies = [
  "hashbrown",
 ]
 
 [[package]]
 name = "qubit-spi"
-version = "0.14.6"
+version = "0.15.0"
 dependencies = [
  "criterion",
  "futures",

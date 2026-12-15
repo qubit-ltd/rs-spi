@@ -1,8 +1,8 @@
 [package]
 name = "qubit-spi"
-version = "0.14.6"
+version = "0.15.0"
 edition = "2024"
-rust-version = "1.94"
+rust-version = "1.100.1"
 autotests = false
 authors = ["Haixing Hu <starfish.hu@gmail.com>"]
 license = "Apache-2.0"
@@ -55,16 +55,17 @@ path = "tests/documented_examples_tests/sync_consumer_tests.rs"
 name = "registry_resolution"
 harness = false
 
+[[bench]]
+name = "registry_creation"
+harness = false
 [dependencies]
 inventory = { version = "^0.3", optional = true }
 parking_lot = "^0.12"
-qubit-collections = "^0.2"
 thiserror = "^2.0"
+
+qubit-collections = "^0.3"
 
 [dev-dependencies]
 criterion = { version = "^0.8", default-features = false }
 futures = "^0.3"
 
-[[bench]]
-name = "registry_creation"
-harness = false

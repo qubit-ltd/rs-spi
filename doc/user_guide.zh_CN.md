@@ -2,7 +2,7 @@
 
 [README](../README.zh_CN.md) · [English User Guide](user_guide.md) · [设计说明](design.zh_CN.md) · [生态对比](ecosystem-comparison.zh_CN.md)
 
-本指南适用于 `qubit-spi` 0.14，需要 Rust 1.94 或更高版本。领域库作者、服务提供者
+本指南适用于 `qubit-spi` 0.15，需要 Rust 1.94 或更高版本。领域库作者、服务提供者
 实现者和应用开发者可以沿同一个示例完成集成：`lib-foo` 使用应用选定的问候服务，
 但不依赖具体的服务提供者 crate。
 
@@ -185,7 +185,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 运行上述代码时，新建 Cargo workspace，包含 `lib-greeter`、`lib-foo`、`lib-friendly-greeter` 和
 `app` 四个成员。每个包使用版本 `0.1.0`、edition `2024`，并在依赖中加入
-`qubit-spi = "0.14"`。workspace 根目录的 `Cargo.toml` 为：
+`qubit-spi = "^0.15"`。workspace 根目录的 `Cargo.toml` 为：
 
 ```toml
 [workspace]
@@ -443,7 +443,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-参与的 crate 均启用 `qubit-spi = { version = "0.14", features = ["inventory"] }`。
+参与的 crate 均启用 `qubit-spi = { version = "^0.15", features = ["inventory"] }`。
 workspace 成员和本地依赖与前例相同。运行 `cargo run -p app`，输出为
 `Hello, Rust!`。
 

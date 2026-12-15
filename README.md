@@ -3,7 +3,7 @@
 [![Rust CI](https://github.com/qubit-ltd/rs-spi/actions/workflows/ci.yml/badge.svg)](https://github.com/qubit-ltd/rs-spi/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://qubit-ltd.github.io/rs-spi/coverage-badge.json)](https://qubit-ltd.github.io/rs-spi/coverage/)
 [![Crates.io](https://img.shields.io/crates/v/qubit-spi.svg?color=blue)](https://crates.io/crates/qubit-spi)
-[![Rust](https://img.shields.io/badge/rust-1.94+-blue.svg?logo=rust)](https://www.rust-lang.org)
+[![Rust](https://img.shields.io/badge/rust-1.100.1+-blue.svg?logo=rust)](https://www.rust-lang.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![中文文档](https://img.shields.io/badge/文档-中文版-blue.svg)](README.zh_CN.md)
 
@@ -19,7 +19,7 @@ while its application installs the implementation appropriate to its deployment.
 
 ```toml
 [dependencies]
-qubit-spi = "0.14"
+qubit-spi = "^0.15"
 ```
 
 Requires Rust 1.94 or later. The default feature set is empty.
@@ -246,7 +246,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Enable `qubit-spi = { version = "0.14", features = ["inventory"] }` in the
+Enable `qubit-spi = { version = "^0.15", features = ["inventory"] }` in the
 participating crates. The [complete runnable version](doc/user_guide.md#link-time-discovery-for-the-same-greeter)
 shows all files and explains how to handle inventory conflicts. Cargo-managed
 cross-crate consumer targets are in

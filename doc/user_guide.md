@@ -2,7 +2,7 @@
 
 [README](../README.md) · [简体中文指南](user_guide.zh_CN.md) · [Design](design.md) · [Ecosystem comparison](ecosystem-comparison.md)
 
-This guide covers `qubit-spi` 0.14 and Rust 1.94+. It is for domain-library authors,
+This guide covers `qubit-spi` 0.15 and Rust 1.94+. It is for domain-library authors,
 provider implementers and application authors who compose them. The goal is for
 `lib-foo` to obtain a greeting service chosen by its application, without depending
 on the concrete provider crate.
@@ -190,7 +190,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 To run these files, create a Cargo workspace with members `lib-greeter`, `lib-foo`,
 `lib-friendly-greeter` and `app`. Give each package version `0.1.0`, edition `2024`,
-and add `qubit-spi = "0.14"` to each package's dependencies. The workspace root is:
+and add `qubit-spi = "^0.15"` to each package's dependencies. The workspace root is:
 
 ```toml
 [workspace]
@@ -455,7 +455,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Enable `qubit-spi = { version = "0.14", features = ["inventory"] }` in each
+Enable `qubit-spi = { version = "^0.15", features = ["inventory"] }` in each
 participating crate. The workspace members and local dependencies are the same
 as above. Run `cargo run -p app`; it prints `Hello, Rust!`.
 

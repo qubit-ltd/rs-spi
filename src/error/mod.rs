@@ -29,7 +29,7 @@
 //! Opaque error structs (such as [`ProviderCreationError`]) and validation or
 //! resolution error variants marked `#[non_exhaustive]` cannot be assembled by
 //! downstream crates. Domain-facade registries may construct
-//! [`RegistryMutationError`] variants as needed. In `0.14.x`,
+//! [`RegistryMutationError`] variants as needed. In `0.15.x`,
 //! `ProviderInventoryBuildError`, enabled by the `inventory` feature, retains
 //! its current variant shape; callers should use its accessors and retain `..`
 //! in variant patterns for forward compatibility.
