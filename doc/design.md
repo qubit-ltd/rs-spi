@@ -85,16 +85,16 @@ Entries share immutable descriptors and provider objects using `Arc`. Registrati
 order is separate from automatic order `(Reverse(priority), canonical ID)`.
 `Reverse<i32>` handles minimum priority without integer-negation overflow.
 
-Registration first performs a lock-free `is_sealed()` precheck and returns
-`Sealed` without calling `descriptor()` when the catalog is already sealed. If
-open, it invokes `descriptor()` outside the write lock, then rechecks sealing
-under the write lock. It validates the canonical ID and every alias against
-existing ownership before atomically inserting all indexes. Reentrant metadata
-callbacks can register other providers; conflict checks therefore happen after
-the callback. A conflict inserts none of the attempted provider’s selectors,
-and the rejected provider drops after the guard. A metadata panic also leaves
-the attempted registration unapplied. Completed reentrant callback changes are
-not rolled back.
+Registration first performs a read-locked `is_sealed()` precheck before acquiring
+the write lock, returning `Sealed` without calling `descriptor()` when the catalog
+is already sealed. If open, it invokes `descriptor()` outside the write lock,
+then rechecks sealing under the write lock. It validates the canonical ID and
+every alias against existing ownership before atomically inserting all indexes.
+Reentrant metadata callbacks can register other providers; conflict checks
+therefore happen after the callback. A conflict inserts none of the attempted
+provider’s selectors, and the rejected provider drops after the guard. A metadata
+panic also leaves the attempted registration unapplied. Completed reentrant
+callback changes are not rolled back.
 
 Explicit resolution holds one read guard. Default resolution clones the selection
 and resolves candidates under the same guard. `resolve_default_snapshot()` returns
