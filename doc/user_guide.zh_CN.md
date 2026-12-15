@@ -105,7 +105,7 @@ impl SyncServiceSpec for GreeterSpec {
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
-use qubit_spi::{ProviderRegistry, ServiceProvider};
+use qubit_spi::ProviderRegistry;
 
 /// 创建 App 选定的默认 Greeter，并打印一条问候语。
 pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::error::Error>> {
@@ -204,7 +204,8 @@ resolver = "3"
 
 将上面四段完整代码放入对应文件，在 workspace 根目录运行 `cargo run -p app`，
 成功时输出 `Hello, Rust!`。crate 的同步和异步 Rustdoc 消费示例也断言相同输出，
-并由 `cargo test --locked --doc` 执行。自建项目时，将本地 SPI 路径依赖改为已发布版本。
+并由 `cargo test --locked --doc` 执行。上面的包清单已使用已发布的 `qubit-spi` 版本，
+自建项目时保留该版本依赖即可。
 Cargo 管理的单 crate 示例位于
 [`greeter_composition` 示例](../tests/documented_examples_tests/greeter_composition_tests.rs)，运行
 `cargo run --example greeter_composition` 即可。`integration_tests` 会运行同一份源码并检查输出。
@@ -277,7 +278,7 @@ impl SyncServiceSpec for GreeterSpec {
     type Output = Arc<dyn Greeter>;
 }
 
-/// 收集为 Greeter 服务族提交的提供者。
+// 收集为 Greeter 服务族提交的提供者。
 qubit_spi::declare_sync_provider_inventory! {
     pub mod providers {
         spec = crate::GreeterSpec;
@@ -326,7 +327,7 @@ impl qubit_spi::ServiceProvider<GreeterSpec> for ValidatingGreeterProvider {
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
-use qubit_spi::{ProviderRegistry, ServiceProvider};
+use qubit_spi::ProviderRegistry;
 
 /// 创建 App 选定的默认 Greeter，并打印一条问候语。
 pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::error::Error>> {
@@ -506,7 +507,7 @@ transform 接收并返回 `Arc<dyn ProviderDefinition<GreeterSpec>>`，自身不
 表示接受请求后的初始化失败。错误分类需要由服务提供者认真判断：如果把所有错误
 都当成缺席，回退成功可能掩盖真正的配置问题。
 
-下面的独立二进制示例覆盖别名、回退、默认快照和结构化诊断。相同场景的 Cargo 管理源码位于
+Cargo 管理的 `sync_consumer` 示例覆盖别名、回退、默认快照和结构化诊断，源码位于
 [`sync_consumer` 示例](../tests/documented_examples_tests/sync_consumer_tests.rs)。运行
 `cargo run --example sync_consumer`；全部断言通过且没有标准输出即表示成功。
 `integration_tests` 也会运行同一份源码。
@@ -584,5 +585,6 @@ SPI 不保证每次输出都对应新分配的底层资源。服务创建成功�
 
 标准 CI 的 `verify` 任务负责验证发布包，Cargo 会运行 crate 的 Rustdoc 示例。
 在本地运行 `cargo test --doc` 检查这些示例，运行 `./.infra/bin/align-ci.sh` 格式化。
-没有项目本地 hook 时，共享的 `./.infra/bin/project-ci-check.sh` wrapper 会直接成功返回。
+运行 `./.infra/bin/ci-check.sh --only readme` 可校验项目 README。
+
 [README](../README.zh_CN.md)

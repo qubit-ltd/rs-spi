@@ -110,7 +110,7 @@ impl SyncServiceSpec for GreeterSpec {
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
-use qubit_spi::{ProviderRegistry, ServiceProvider};
+use qubit_spi::ProviderRegistry;
 
 /// Creates the App-selected default Greeter and prints one greeting.
 pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::error::Error>> {
@@ -209,9 +209,10 @@ Add the following local dependencies to the members' `[dependencies]` tables:
 
 The four source files above are complete. From the workspace root run
 `cargo run -p app`; successful composition prints `Hello, Rust!`.
-Replace the local SPI path dependency with the published version when building
-your own project. The crate's synchronous and asynchronous Rustdoc consumer
-examples assert the same greeting, and `cargo test --locked --doc` runs them.
+The package snippets above already use the published `qubit-spi` version; keep
+that version dependency when building your own project. The crate's synchronous
+and asynchronous Rustdoc consumer examples assert the same greeting, and
+`cargo test --locked --doc` runs them.
 The single-package runnable version is
 [`greeter_composition` example](../tests/documented_examples_tests/greeter_composition_tests.rs); run it
 with `cargo run --example greeter_composition`. `integration_tests` runs the same
@@ -287,7 +288,7 @@ impl SyncServiceSpec for GreeterSpec {
     type Output = Arc<dyn Greeter>;
 }
 
-/// Collect providers submitted for this Greeter service family.
+// Collect providers submitted for this Greeter service family.
 qubit_spi::declare_sync_provider_inventory! {
     pub mod providers {
         spec = crate::GreeterSpec;
@@ -336,7 +337,7 @@ impl qubit_spi::ServiceProvider<GreeterSpec> for ValidatingGreeterProvider {
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
-use qubit_spi::{ProviderRegistry, ServiceProvider};
+use qubit_spi::ProviderRegistry;
 
 /// Creates the App-selected default Greeter and prints one greeting.
 pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::error::Error>> {
@@ -535,8 +536,8 @@ request settings; `InitializationFailed` reports failure after request acceptanc
 Providers must classify errors deliberately: reporting every error as absence can
 hide broken configuration behind an apparently successful fallback.
 
-The next standalone binary combines aliases, fallback, captured defaults and
-structured errors. Its Cargo-managed source is
+The Cargo-managed `sync_consumer` example combines aliases, fallback, captured
+defaults and structured errors. Its source is
 [`sync_consumer` example](../tests/documented_examples_tests/sync_consumer_tests.rs). Run
 `cargo run --example sync_consumer`; success means its assertions pass without
 stdout. The `integration_tests` target runs the same source automatically.
@@ -629,6 +630,6 @@ the [design](design.md) for lock, snapshot and performance decisions, and the
 Standard CI verifies the publishable archive through its `verify` task and runs
 the crate's Rustdoc examples with Cargo. Run `cargo test --doc` to check these
 examples locally, and `./.infra/bin/align-ci.sh` to format.
-The shared `./.infra/bin/project-ci-check.sh` wrapper exits successfully when
-the project has no local hook.
+Run `./.infra/bin/ci-check.sh --only readme` to validate the project README.
+
 [README](../README.md)

@@ -105,7 +105,7 @@ impl SyncServiceSpec for GreeterSpec {
 ```rust
 // lib-foo/src/lib.rs
 use lib_greeter::GreeterSpec;
-use qubit_spi::{ProviderRegistry, ServiceProvider};
+use qubit_spi::ProviderRegistry;
 
 /// Creates the App-selected default Greeter and prints one greeting.
 pub fn foo(registry: &ProviderRegistry<GreeterSpec>) -> Result<(), Box<dyn std::error::Error>> {

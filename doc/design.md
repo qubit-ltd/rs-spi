@@ -85,13 +85,16 @@ Entries share immutable descriptors and provider objects using `Arc`. Registrati
 order is separate from automatic order `(Reverse(priority), canonical ID)`.
 `Reverse<i32>` handles minimum priority without integer-negation overflow.
 
-Registration first invokes `descriptor()` outside the write lock. It then acquires
-one write guard, checks canonical ID and every alias against existing ownership,
-and inserts all indexes atomically. Reentrant metadata callbacks can register
-other providers; conflict checks therefore happen after the callback. A conflict
-inserts none of the attempted provider’s selectors, and the rejected provider
-drops after the guard. A metadata panic also leaves the attempted registration
-unapplied. Completed reentrant callback changes are not rolled back.
+Registration first performs a lock-free `is_sealed()` precheck and returns
+`Sealed` without calling `descriptor()` when the catalog is already sealed. If
+open, it invokes `descriptor()` outside the write lock, then rechecks sealing
+under the write lock. It validates the canonical ID and every alias against
+existing ownership before atomically inserting all indexes. Reentrant metadata
+callbacks can register other providers; conflict checks therefore happen after
+the callback. A conflict inserts none of the attempted provider’s selectors,
+and the rejected provider drops after the guard. A metadata panic also leaves
+the attempted registration unapplied. Completed reentrant callback changes are
+not rolled back.
 
 Explicit resolution holds one read guard. Default resolution clones the selection
 and resolves candidates under the same guard. `resolve_default_snapshot()` returns
@@ -199,13 +202,10 @@ The adapter approach used with `build_registry_with` is demonstrated in the
 - The independent fuzz oracle uses a linear vector rather than production indexes.
   It checks full call/attempt histories, policy termination and historical snapshots.
   Named boundary seeds are retained; random exploration artifacts are temporary.
-- The optional downstream compatibility command is documented in
-  [Downstream validation](downstream-validation.md) and its
-  [Chinese version](downstream-validation.zh_CN.md). It snapshots the local
-  `rs-fs-registry`, `rs-mime`, `rs-magika` and `rs-event-bus` consumers outside
-  their source repositories, overrides `qubit-spi` to the selected checkout,
-  and checks default and all-features builds. This is an explicit validation
-  entry point; the ordinary project CI does not run these consumers.
+- External downstream consumer validation is an optional, on-demand manual
+  step. It can snapshot consumers outside their source repositories, override
+  `qubit-spi` to the selected checkout, and check default and all-features
+  builds. It is not part of standard crate CI.
 - Cross-crate inventory integration tests verify linked-provider builds,
   default selection and service creation. Runtime augmentation and sealing are covered by
   [registry integration tests](../tests/registry/) and
@@ -228,9 +228,10 @@ The adapter approach used with `build_registry_with` is demonstrated in the
 - Package validation uses an actual Cargo archive and builds/tests its extracted
   contents without a checkout path patch. This prevents tests from depending on
   excluded fuzz sources or shared CI submodules.
-- CI runs alignment-sensitive lint/test/documentation checks plus the project
-  documentation and archive contracts. Changes must also be exercised through
-  filesystem, MIME and Magika consumers with their actual dependency paths checked.
+- Standard crate CI runs alignment-sensitive lint/test/documentation checks
+  plus the project documentation and archive contracts. External downstream
+  consumer validation is an optional, on-demand manual step, not part of
+  standard crate CI.
 
 There is no unregister or unseal operation. Applications may call `seal()` after
 startup registration and default-selection configuration; subsequent registry
