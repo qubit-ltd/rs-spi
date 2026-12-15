@@ -24,6 +24,7 @@ use qubit_spi::ServiceProvider;
 use qubit_spi::declare_sync_provider_inventory;
 use qubit_spi::error::ProviderFailure;
 use qubit_spi::error::ProviderInventoryBuildError;
+use qubit_spi::error::RegistryMutationError;
 use qubit_spi::provider_descriptor;
 use qubit_spi::submit_sync_provider;
 
@@ -232,12 +233,15 @@ submit_sync_provider! {
 struct ReplacingProvider {
     /// Original definition whose descriptor remains registered.
     inner: Arc<dyn ProviderDefinition<StringSpec>>,
+    descriptor_override: Option<ProviderDescriptor>,
 }
 
 impl ProviderMetadata for ReplacingProvider {
     /// Returns the original provider descriptor.
     fn descriptor(&self) -> ProviderDescriptor {
-        self.inner.descriptor()
+        self.descriptor_override
+            .clone()
+            .unwrap_or_else(|| self.inner.descriptor())
     }
 }
 
@@ -525,7 +529,10 @@ fn test_build_registry_with_transforms_each_synchronous_provider() {
     let transformed = Cell::new(0);
     let registry = transform_providers::build_registry_with(|inner| {
         transformed.set(transformed.get() + 1);
-        Arc::new(ReplacingProvider { inner }) as Arc<dyn ProviderDefinition<StringSpec>>
+        Arc::new(ReplacingProvider {
+            inner,
+            descriptor_override: None,
+        }) as Arc<dyn ProviderDefinition<StringSpec>>
     })
     .expect("transformed provider should register");
 
@@ -540,6 +547,51 @@ fn test_build_registry_with_transforms_each_synchronous_provider() {
             resolver.create().expect("adapter should replace service result")
         );
     }
+}
+
+/// Verifies transforms run in ascending submission source order.
+#[test]
+fn test_build_registry_with_transforms_in_source_order() {
+    let observed = std::cell::RefCell::new(Vec::new());
+    transform_providers::build_registry_with(|provider| {
+        observed.borrow_mut().push(provider.descriptor().id().to_string());
+        provider
+    })
+    .expect("providers should register");
+    assert_eq!(vec!["transform-first", "transform-second"], *observed.borrow());
+}
+
+/// Verifies a transformed descriptor conflict is attributed to an inventory
+/// submission.
+#[test]
+fn test_build_registry_with_reports_transformed_descriptor_conflict() {
+    let error = transform_providers::build_registry_with(|inner| {
+        Arc::new(ReplacingProvider {
+            inner,
+            descriptor_override: Some(provider_descriptor!("transform-first")),
+        }) as Arc<dyn ProviderDefinition<StringSpec>>
+    })
+    .expect_err("rewritten canonical IDs should conflict");
+    assert!(matches!(error, ProviderInventoryBuildError::Registration { .. }));
+    assert_eq!(file!(), error.source_location().file());
+    assert!(error.source_location().line() > 0);
+    assert_eq!(
+        Some(&qubit_spi::error::RegistryMutationError::DuplicateSelector {
+            selector: "transform-first".into(),
+            existing_provider: "transform-first".into(),
+            provider: "transform-first".into(),
+        }),
+        error.registration_error()
+    );
+}
+
+/// Verifies a transform panic propagates unchanged.
+#[test]
+#[should_panic(expected = "transform panic must propagate")]
+fn test_build_registry_with_propagates_transform_panic() {
+    let _ = transform_providers::build_registry_with(|_| -> Arc<dyn ProviderDefinition<StringSpec>> {
+        panic!("transform panic must propagate")
+    });
 }
 
 /// Verifies that a provider expression can call a caller function named
@@ -629,6 +681,24 @@ fn test_build_registry_reports_source_for_duplicate_provider_id() {
     assert_eq!(env!("CARGO_PKG_NAME"), source.crate_name());
     assert_eq!(file!(), source.file());
     assert_eq!(zulu_duplicate_submission::SUBMISSION_LINE, source.line());
+    let mutation = RegistryMutationError::DuplicateSelector {
+        selector: "duplicate".into(),
+        existing_provider: "duplicate".into(),
+        provider: "duplicate".into(),
+    };
+    let expected = ProviderInventoryBuildError::Registration {
+        source,
+        error: mutation.clone(),
+    };
+    assert_eq!(expected, error);
+    assert_eq!(
+        format!("failed to register provider submitted from {source}: {mutation}"),
+        error.to_string(),
+    );
+    assert_eq!(
+        Some(&mutation),
+        std::error::Error::source(&error).and_then(|cause| cause.downcast_ref::<RegistryMutationError>())
+    );
     assert!(
         error
             .registration_error()

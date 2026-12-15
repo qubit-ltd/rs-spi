@@ -230,13 +230,16 @@ submit_async_provider! {
 struct ReplacingProvider {
     /// Original definition whose descriptor remains registered.
     inner: Arc<dyn AsyncProviderDefinition<StringSpec>>,
+    descriptor_override: Option<ProviderDescriptor>,
 }
 
 impl ProviderMetadata for ReplacingProvider {
     /// Returns the original provider descriptor.
     #[inline]
     fn descriptor(&self) -> ProviderDescriptor {
-        self.inner.descriptor()
+        self.descriptor_override
+            .clone()
+            .unwrap_or_else(|| self.inner.descriptor())
     }
 }
 
@@ -329,11 +332,32 @@ mod zulu_duplicate_submission {
     use super::provider_descriptor;
     use super::submit_async_provider;
 
+    pub(crate) const SUBMISSION_LINE: u32 = line!() + 2;
+
     submit_async_provider! {
         inventory_entry = super::duplicate_providers::Entry;
         spec = super::StringSpec;
         provider = define_provider(provider_descriptor!("duplicate"), AsyncConfigurableProvider::success("second"));
     }
+}
+
+declare_async_provider_inventory! {
+    pub mod alias_collision_providers { spec = StringSpec; }
+}
+
+submit_async_provider! {
+    inventory_entry = alias_collision_providers::Entry;
+    spec = StringSpec;
+    provider = define_provider(
+        provider_descriptor!("alias-owner").with_aliases(["taken"]).expect("valid alias"),
+        AsyncConfigurableProvider::success("first"),
+    );
+}
+
+submit_async_provider! {
+    inventory_entry = alias_collision_providers::Entry;
+    spec = StringSpec;
+    provider = define_provider(provider_descriptor!("taken"), AsyncConfigurableProvider::success("second"));
 }
 
 declare_async_provider_inventory! {
@@ -518,7 +542,10 @@ fn test_build_registry_with_transforms_each_asynchronous_provider() {
     let transformed = Cell::new(0);
     let registry = transform_providers::build_registry_with(|inner| {
         transformed.set(transformed.get() + 1);
-        Arc::new(ReplacingProvider { inner }) as Arc<dyn AsyncProviderDefinition<StringSpec>>
+        Arc::new(ReplacingProvider {
+            inner,
+            descriptor_override: None,
+        }) as Arc<dyn AsyncProviderDefinition<StringSpec>>
     })
     .expect("transformed provider should register");
 
@@ -533,6 +560,51 @@ fn test_build_registry_with_transforms_each_asynchronous_provider() {
             futures::executor::block_on(resolver.create()).expect("adapter should replace service result"),
         );
     }
+}
+
+/// Verifies asynchronous transforms run in ascending submission source order.
+#[test]
+fn test_build_registry_with_transforms_in_source_order() {
+    let observed = std::cell::RefCell::new(Vec::new());
+    transform_providers::build_registry_with(|provider| {
+        observed.borrow_mut().push(provider.descriptor().id().to_string());
+        provider
+    })
+    .expect("providers should register");
+    assert_eq!(vec!["transform-first", "transform-second"], *observed.borrow());
+}
+
+/// Verifies a transformed asynchronous descriptor conflict retains its source
+/// and cause.
+#[test]
+fn test_build_registry_with_reports_transformed_descriptor_conflict() {
+    let error = transform_providers::build_registry_with(|inner| {
+        Arc::new(ReplacingProvider {
+            inner,
+            descriptor_override: Some(provider_descriptor!("transform-first")),
+        }) as Arc<dyn AsyncProviderDefinition<StringSpec>>
+    })
+    .expect_err("rewritten canonical IDs should conflict");
+    assert!(matches!(error, ProviderInventoryBuildError::Registration { .. }));
+    assert_eq!(file!(), error.source_location().file());
+    assert!(error.source_location().line() > 0);
+    assert_eq!(
+        Some(&qubit_spi::error::RegistryMutationError::DuplicateSelector {
+            selector: "transform-first".into(),
+            existing_provider: "transform-first".into(),
+            provider: "transform-first".into(),
+        }),
+        error.registration_error()
+    );
+}
+
+/// Verifies an asynchronous transform panic propagates unchanged.
+#[test]
+#[should_panic(expected = "async transform panic must propagate")]
+fn test_build_registry_with_propagates_transform_panic() {
+    let _ = transform_providers::build_registry_with(|_| -> Arc<dyn AsyncProviderDefinition<StringSpec>> {
+        panic!("async transform panic must propagate")
+    });
 }
 
 /// Verifies that an asynchronous provider expression can call a caller
@@ -616,6 +688,7 @@ fn test_build_registry_reports_source_for_duplicate_provider_id() {
     );
     assert_eq!(env!("CARGO_PKG_NAME"), source.crate_name());
     assert_eq!(file!(), source.file());
+    assert_eq!(zulu_duplicate_submission::SUBMISSION_LINE, source.line());
     assert!(
         error
             .registration_error()
@@ -623,6 +696,34 @@ fn test_build_registry_reports_source_for_duplicate_provider_id() {
             .to_string()
             .contains("duplicate")
     );
+}
+
+/// Verifies an alias owned by one asynchronous provider conflicts with a later
+/// canonical ID.
+#[test]
+fn test_build_registry_reports_async_alias_to_id_collision() {
+    let error = alias_collision_providers::build_registry().expect_err("canonical ID should not reuse an alias");
+    let registration = error
+        .registration_error()
+        .expect("alias collision has a registration error");
+    assert_eq!(Some("taken"), registration.selector());
+    assert_eq!(Some("alias-owner"), registration.existing_provider());
+    assert_eq!(Some("taken"), registration.provider());
+}
+
+/// Verifies a sealed asynchronous inventory registry rejects explicit
+/// registration.
+#[test]
+fn test_build_registry_rejects_async_explicit_registration_after_seal() {
+    let registry = discovered_providers::build_registry().expect("provider should register");
+    registry.seal();
+    let error = registry
+        .register(define_provider(
+            provider_descriptor!("after-seal"),
+            AsyncConfigurableProvider::success("after-seal"),
+        ))
+        .expect_err("sealed registry should reject registration");
+    assert!(error.is_sealed());
 }
 
 /// Verifies that an asynchronous provider factory panic remains observable to
