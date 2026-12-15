@@ -11,6 +11,9 @@ use std::fmt;
 /// Identifies the source location of a provider registration submitted through
 /// link-time discovery.
 ///
+/// This type is available when the optional `inventory` crate feature is
+/// enabled.
+///
 /// Sources sort lexicographically by crate name, module path, and file, then
 /// by numeric line number. Discovery uses that order before invoking provider
 /// factories, so linker inventory traversal cannot choose registration order.

@@ -13,7 +13,11 @@ use thiserror::Error;
 ///
 /// Duplicate selector errors retain the selector and both provider IDs so an
 /// application can report the registration conflict. A sealed registry
-/// rejects every later mutation.
+/// rejects every later mutation. Domain-facade registries wrapping
+/// [`ProviderRegistry`](crate::ProviderRegistry) or
+/// [`AsyncProviderRegistry`](crate::AsyncProviderRegistry) may construct and
+/// return these variants as needed. Downstream callers should retain `..` when
+/// matching variants to allow their fields to evolve.
 ///
 /// # Examples
 ///

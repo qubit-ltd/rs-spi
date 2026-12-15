@@ -81,7 +81,7 @@ impl<E> ProviderAttemptFailure<E> {
     ///
     /// The provider identity captured before creation was attempted.
     #[inline]
-    #[must_use = "the retained provider failure carries diagnostic context"]
+    #[must_use = "the provider ID identifies the attempted provider"]
     pub const fn provider_id(&self) -> &ProviderId {
         &self.provider_id
     }
@@ -92,7 +92,7 @@ impl<E> ProviderAttemptFailure<E> {
     ///
     /// The retained leaf provider failure.
     #[inline]
-    #[must_use = "the provider ID and failure preserve the attempted operation"]
+    #[must_use = "the retained provider failure carries classification and domain error"]
     pub const fn failure(&self) -> &ProviderFailure<E> {
         &self.failure
     }

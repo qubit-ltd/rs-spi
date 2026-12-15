@@ -9,8 +9,9 @@
 
 /// Declares one synchronous provider inventory for a concrete service family.
 ///
-/// The generated module exposes a `build_registry` function and a hidden entry
-/// type used by the `submit_sync_provider!` macro.
+/// Requires enabling the optional `inventory` crate feature. The generated
+/// module exposes `build_registry` and `build_registry_with` functions and a
+/// hidden entry type used by the `submit_sync_provider!` macro.
 ///
 /// A single-segment `Spec` is resolved in the declaring module. For a local
 /// multi-segment path, use `self::model::Spec`, `super::model::Spec`, or
@@ -213,6 +214,8 @@ macro_rules! declare_sync_provider_inventory {
 
 /// Submits a synchronous provider factory to a declared inventory.
 ///
+/// Requires enabling the optional `inventory` crate feature.
+///
 /// The provider expression is evaluated only when the inventory builds its
 /// registry. It must not capture local state because it is compiled into a
 /// zero-argument factory.
@@ -294,8 +297,9 @@ macro_rules! submit_sync_provider {
 
 /// Declares one asynchronous provider inventory for a concrete service family.
 ///
-/// The generated module exposes a `build_registry` function and a hidden entry
-/// type used by the `submit_async_provider!` macro.
+/// Requires enabling the optional `inventory` crate feature. The generated
+/// module exposes `build_registry` and `build_registry_with` functions and a
+/// hidden entry type used by the `submit_async_provider!` macro.
 ///
 /// A single-segment `Spec` is resolved in the declaring module. For a local
 /// multi-segment path, use `self::model::Spec`, `super::model::Spec`, or
@@ -498,6 +502,8 @@ macro_rules! declare_async_provider_inventory {
 }
 
 /// Submits an asynchronous provider factory to a declared inventory.
+///
+/// Requires enabling the optional `inventory` crate feature.
 ///
 /// The provider expression is evaluated only when the inventory builds its
 /// registry. It must not capture local state because it is compiled into a

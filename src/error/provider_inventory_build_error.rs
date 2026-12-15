@@ -14,10 +14,13 @@ use crate::inventory::ProviderRegistrationSource;
 
 /// Error raised when a discovered provider cannot be added to a registry.
 ///
-/// This error is produced only by a service family's generated
-/// `build_registry()` function. Applications should handle it at startup using
-/// the source and optional registration-error accessors; they do not construct
-/// it directly.
+/// This error is returned by a service family's generated `build_registry()`
+/// and `build_registry_with()` functions. These APIs are available when the
+/// optional `inventory` crate feature is enabled. Applications should inspect
+/// errors through [`source_location`](Self::source_location) and
+/// [`registration_error`](Self::registration_error), and retain `..` in
+/// variant patterns for forward compatibility rather than relying on directly
+/// constructing variant literals.
 ///
 /// # Examples
 ///
@@ -112,7 +115,7 @@ use crate::inventory::ProviderRegistrationSource;
 /// }
 /// example::run();
 /// ```
-#[derive(Clone, Debug, Error)]
+#[derive(Clone, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 #[must_use]
 pub enum ProviderInventoryBuildError {
@@ -158,7 +161,6 @@ impl ProviderInventoryBuildError {
     ///
     /// A registration error retaining both the discovery source and mutation
     /// failure.
-    #[allow(dead_code)] // Used only when inventory support is enabled.
     pub(crate) fn registration(source: ProviderRegistrationSource, error: RegistryMutationError) -> Self {
         Self::Registration { source, error }
     }
