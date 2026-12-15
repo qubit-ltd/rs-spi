@@ -317,7 +317,7 @@ where
                 selectors,
                 missing_policy,
             } => {
-                let mut seen = HashSet::with_capacity(selectors.len());
+                let mut seen: HashSet<&ProviderId> = HashSet::with_capacity(selectors.len());
                 let mut candidates = Vec::with_capacity(selectors.len());
                 let mut missing = Vec::new();
                 for selector in selectors {
@@ -325,7 +325,7 @@ where
                         missing.push(selector.clone());
                         continue;
                     };
-                    if seen.insert(provider_id.clone()) {
+                    if seen.insert(provider_id) {
                         candidates.push(
                             inner
                                 .entries
@@ -335,8 +335,11 @@ where
                         );
                     }
                 }
-                if *missing_policy == MissingProviderPolicy::Reject && !missing.is_empty() {
-                    return Err(ProviderResolutionError::unknown_providers(missing));
+                match missing_policy {
+                    MissingProviderPolicy::Reject if !missing.is_empty() => {
+                        return Err(ProviderResolutionError::unknown_providers(missing));
+                    }
+                    MissingProviderPolicy::Reject | MissingProviderPolicy::Ignore => {}
                 }
                 if candidates.is_empty() {
                     return Err(ProviderResolutionError::no_candidates(selectors.to_vec()));
