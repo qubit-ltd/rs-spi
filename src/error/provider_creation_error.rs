@@ -150,7 +150,7 @@ impl<E> ProviderCreationError<E> {
     ///
     /// The resolver's traversal termination reason.
     #[inline]
-    #[must_use = "the decisive attempt identifies the terminating provider failure"]
+    #[must_use = "the termination reason distinguishes candidate exhaustion from policy stops"]
     pub const fn termination(&self) -> ProviderCreationTermination {
         self.termination
     }

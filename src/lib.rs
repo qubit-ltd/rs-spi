@@ -13,6 +13,9 @@
 //! code resolves an explicit or default selection into a composing provider,
 //! then creates the service with explicit or default configuration.
 //!
+//! The optional `inventory` crate feature enables link-time provider discovery
+//! macros and their generated registry builders.
+//!
 //! # Example
 //!
 //! ```rust
