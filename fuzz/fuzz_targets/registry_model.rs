@@ -299,8 +299,7 @@ fuzz_target!(|data: &[u8]| {
             );
             assert_eq!(entries.len(), registry.len());
         }
-        // Every mode is exercised at each operation, including strict multi-missing
-        // chains.
+        // Each operation exercises all modes, including strict multi-missing chains.
         for mode in 0..4 {
             let request = Request {
                 mode,
@@ -331,8 +330,7 @@ fuzz_target!(|data: &[u8]| {
             Err(ProviderResolutionError::EmptyRegistry)
         ));
     }
-    // Replaying captured candidates after all later registrations/default changes
-    // must be stable.
+    // Captured candidates remain stable after later registrations/default changes.
     for (resolver, expected, request) in historical {
         assert_creation(&resolver, &expected, &request, &calls);
     }
