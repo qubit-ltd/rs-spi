@@ -157,7 +157,10 @@ fn test_async_registry_seal_is_shared_by_clones() {
 
 #[test]
 fn test_async_registry_descriptor_seal_rejects_shared_registration_after_callback() {
-    if !subprocess_case::enter() {
+    if !subprocess_case::enter(
+        module_path!(),
+        "test_async_registry_descriptor_seal_rejects_shared_registration_after_callback",
+    ) {
         return;
     }
     let registry = AsyncProviderRegistry::<StringSpec>::default();
@@ -332,7 +335,7 @@ fn test_async_registry_default_snapshot_keeps_failed_resolution() {
 /// Verifies asynchronous Registry Debug retains one metadata snapshot.
 #[test]
 fn test_async_registry_debug_uses_one_metadata_snapshot() {
-    if !subprocess_case::enter() {
+    if !subprocess_case::enter(module_path!(), "test_async_registry_debug_uses_one_metadata_snapshot") {
         return;
     }
     let registry = AsyncProviderRegistry::<StringSpec>::default();
@@ -428,7 +431,7 @@ fn test_descriptor_is_sampled_once_and_owned_by_registry() {
 /// Metadata and rejected-provider destruction must run outside catalog locks.
 #[test]
 fn test_descriptor_and_rejected_drop_can_reenter_registry() {
-    if !subprocess_case::enter() {
+    if !subprocess_case::enter(module_path!(), "test_descriptor_and_rejected_drop_can_reenter_registry") {
         return;
     }
     let registry = AsyncProviderRegistry::<StringSpec>::default();
@@ -494,7 +497,10 @@ fn test_descriptor_panic_does_not_mutate_or_poison_registry() {
 /// changes.
 #[test]
 fn test_default_snapshot_is_consistent_during_concurrent_updates() {
-    if !subprocess_case::enter() {
+    if !subprocess_case::enter(
+        module_path!(),
+        "test_default_snapshot_is_consistent_during_concurrent_updates",
+    ) {
         return;
     }
     let registry = AsyncProviderRegistry::<StringSpec>::default();
@@ -563,7 +569,10 @@ fn test_default_snapshot_is_consistent_during_concurrent_updates() {
 /// Registration reentered from metadata wins before the outer conflict check.
 #[test]
 fn test_reentrant_metadata_registration_is_visible_to_outer_validation() {
-    if !subprocess_case::enter() {
+    if !subprocess_case::enter(
+        module_path!(),
+        "test_reentrant_metadata_registration_is_visible_to_outer_validation",
+    ) {
         return;
     }
     let registry = AsyncProviderRegistry::<StringSpec>::default();
@@ -599,7 +608,7 @@ fn test_reentrant_metadata_registration_is_visible_to_outer_validation() {
 /// registration.
 #[test]
 fn test_descriptor_panic_preserves_reentrant_registration() {
-    if !subprocess_case::enter() {
+    if !subprocess_case::enter(module_path!(), "test_descriptor_panic_preserves_reentrant_registration") {
         return;
     }
     let registry = AsyncProviderRegistry::<StringSpec>::default();

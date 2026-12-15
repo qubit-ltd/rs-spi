@@ -170,7 +170,10 @@ fn test_registry_seal_is_idempotent_and_shared_by_clones() {
 
 #[test]
 fn test_registry_descriptor_seal_rejects_registration_after_callback() {
-    if !crate::common::subprocess_case::enter() {
+    if !crate::common::subprocess_case::enter(
+        module_path!(),
+        "test_registry_descriptor_seal_rejects_registration_after_callback",
+    ) {
         return;
     }
     let registry = ProviderRegistry::<StringSpec>::default();
@@ -387,7 +390,7 @@ fn test_registry_default_snapshot_keeps_failed_resolution() {
 /// Verifies Registry Debug formatting retains one metadata snapshot.
 #[test]
 fn test_registry_debug_uses_one_metadata_snapshot() {
-    if !crate::common::subprocess_case::enter() {
+    if !crate::common::subprocess_case::enter(module_path!(), "test_registry_debug_uses_one_metadata_snapshot") {
         return;
     }
     let registry = ProviderRegistry::<StringSpec>::default();
@@ -539,7 +542,8 @@ fn test_descriptor_is_sampled_once_and_owned_by_registry() {
 /// Metadata and rejected-provider destruction must run outside catalog locks.
 #[test]
 fn test_descriptor_and_rejected_drop_can_reenter_registry() {
-    if !crate::common::subprocess_case::enter() {
+    if !crate::common::subprocess_case::enter(module_path!(), "test_descriptor_and_rejected_drop_can_reenter_registry")
+    {
         return;
     }
     let registry = ProviderRegistry::<StringSpec>::default();
@@ -605,7 +609,10 @@ fn test_descriptor_panic_does_not_mutate_or_poison_registry() {
 /// changes.
 #[test]
 fn test_default_snapshot_is_consistent_during_concurrent_updates() {
-    if !crate::common::subprocess_case::enter() {
+    if !crate::common::subprocess_case::enter(
+        module_path!(),
+        "test_default_snapshot_is_consistent_during_concurrent_updates",
+    ) {
         return;
     }
     let registry = ProviderRegistry::<StringSpec>::default();
@@ -705,7 +712,10 @@ fn test_registry_rejects_cross_kind_selector_collisions_atomically() {
 /// Registration reentered from metadata wins before the outer conflict check.
 #[test]
 fn test_reentrant_metadata_registration_is_visible_to_outer_validation() {
-    if !crate::common::subprocess_case::enter() {
+    if !crate::common::subprocess_case::enter(
+        module_path!(),
+        "test_reentrant_metadata_registration_is_visible_to_outer_validation",
+    ) {
         return;
     }
     let registry = ProviderRegistry::<StringSpec>::default();
@@ -741,7 +751,8 @@ fn test_reentrant_metadata_registration_is_visible_to_outer_validation() {
 /// registration.
 #[test]
 fn test_descriptor_panic_preserves_reentrant_registration() {
-    if !crate::common::subprocess_case::enter() {
+    if !crate::common::subprocess_case::enter(module_path!(), "test_descriptor_panic_preserves_reentrant_registration")
+    {
         return;
     }
     let registry = ProviderRegistry::<StringSpec>::default();

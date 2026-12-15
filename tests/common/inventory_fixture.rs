@@ -9,6 +9,7 @@
 
 use std::collections::BTreeMap;
 use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
@@ -17,6 +18,7 @@ use std::process::Output;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
+use std::thread;
 
 static TARGET_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 const FIXTURE_TESTS: [&str; 5] = [
@@ -56,7 +58,7 @@ fn run_all() -> BTreeMap<&'static str, Output> {
     let target = TemporaryTargetDir::new("batch");
     let mut outputs = BTreeMap::new();
     for test in FIXTURE_TESTS {
-        let output = Command::new("cargo")
+        let output = Command::new(env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo")))
             .args(["test", "--quiet", "--offline", "--locked", "--test", test])
             .current_dir(&fixture_root)
             .env("CARGO_TARGET_DIR", target.path())
@@ -125,8 +127,15 @@ impl TemporaryTargetDir {
 impl Drop for TemporaryTargetDir {
     /// Deletes only the temporary target directory allocated by this guard.
     fn drop(&mut self) {
-        if self.path.exists() {
-            fs::remove_dir_all(&self.path).expect("fixture temporary target directory must be removable");
+        if let Err(error) = fs::remove_dir_all(&self.path) {
+            if thread::panicking() {
+                eprintln!(
+                    "failed to remove fixture temporary target directory {}: {error}",
+                    self.path.display()
+                );
+            } else {
+                panic!("fixture temporary target directory must be removable: {error}");
+            }
         }
     }
 }

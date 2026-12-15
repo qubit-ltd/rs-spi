@@ -320,7 +320,10 @@ impl AsyncServiceProvider<StringSpec> for PendingProvider {
 /// Verifies that awaiting provider creation holds no Registry lock.
 #[test]
 fn test_async_provider_pending_does_not_hold_registry_lock() {
-    if !crate::common::subprocess_case::enter() {
+    if !crate::common::subprocess_case::enter(
+        module_path!(),
+        "test_async_provider_pending_does_not_hold_registry_lock",
+    ) {
         return;
     }
     let registry = AsyncProviderRegistry::<StringSpec>::default();
