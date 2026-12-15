@@ -69,10 +69,11 @@ flowchart LR
 `(Reverse(priority), canonical ID)` 顺序分开维护。`Reverse<i32>` 无需对优先级取负，
 因此能正确处理最小整数。
 
-注册首先在写锁外调用 `descriptor()`，随后取得一个写锁，检查规范 ID 和所有别名
-的归属，再原子地插入各索引。元数据回调可能重入并注册其他服务提供者，所以冲突
-检查必须位于回调之后。冲突不会插入本次注册的任何选择标识，被拒绝对象在释放锁后析构。
-元数据 panic 也不会应用本次注册；回调重入后已完成的变更不会回滚。
+注册首先无锁调用 `is_sealed()` 预检；若目录已封存，则直接返回 `Sealed`，不会调用
+`descriptor()`。若仍开放，则在写锁外调用 `descriptor()`，随后在写锁内再次检查封存状态。
+接着检查规范 ID 和所有别名的归属，再原子地插入各索引。元数据回调可能重入并注册其他
+服务提供者，所以冲突检查必须位于回调之后。冲突不会插入本次注册的任何选择标识，被拒绝
+对象在释放锁后析构。元数据 panic 也不会应用本次注册；回调重入后已完成的变更不会回滚。
 
 显式解析在一个读锁内完成。默认解析在同一个读锁内克隆选择配置并解析候选；
 即使解析失败，`resolve_default_snapshot()` 仍返回该选择与结果。配置校验需要
@@ -156,10 +157,8 @@ cargo bench --locked --bench registry_creation -- creation_success
 - 所有公开具名类型都有可运行 doctest，并保留验证不可用 API 或表示方式的编译失败测试。
 - 独立 fuzz 模型使用线性向量，不复制生产索引，核对完整调用与错误序列、终止原因和
   历史快照。保留命名边界种子，随机探索产物放入临时目录。
-- 可选的下游兼容验证命令见[下游验证说明](downstream-validation.zh_CN.md)及
-  [英文版](downstream-validation.md)。它会在消费者源码仓库之外创建快照，令本地
-  `rs-fs-registry`、`rs-mime`、`rs-magika` 和 `rs-event-bus` 使用指定 checkout 的
-  `qubit-spi`，并验证默认及全部 features。普通项目 CI 不会运行这些消费者。
+- 外部下游消费者验证是按需执行的可选手动步骤。它可以在消费者源码仓库之外创建快照，
+  令消费者使用指定 checkout 的 `qubit-spi`，并验证默认及全部 features；这不属于标准 crate CI。
 - 跨 crate inventory 集成测试验证链接构建、默认选择与服务创建。运行时补充注册和封存由
   [注册表集成测试](../tests/registry/) 与 [inventory 集成测试](../tests/inventory/)
   验证。
@@ -174,8 +173,8 @@ cargo bench --locked --bench registry_creation -- creation_success
   必须处理可选结果；此变更应进入 `0.14.0`，不能放入 `0.13.x` 补丁版本。
 - 发布包验证使用真实 Cargo 归档，在解包后构建和测试，不注入指向 checkout 的路径
   补丁，防止测试依赖未发布的 fuzz 源码或共享 CI 子模块。
-- CI 执行格式相关 lint、测试、Rustdoc 示例及归档检查。修改还需要经过
-  文件系统、MIME、Magika 消费方验证，并确认它们实际解析到本次依赖源码。
+- 标准 crate CI 执行格式相关 lint、测试、Rustdoc 示例及归档检查。外部下游消费者验证是
+  按需执行的可选手动步骤，不属于标准 crate CI。
 
 没有注销或解除封存操作。应用完成启动注册和默认选择配置后可以调用 `seal()`；
 之后的注册表变更（包括默认选择更新）都会被拒绝。没有具体领域需求时，不增加成功输出元数据包装、
