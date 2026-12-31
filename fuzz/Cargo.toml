@@ -10,7 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "^0.4"
-qubit-spi = { path = "../", version = "^0.15" }
+qubit-spi = { path = ".." }
 
 [workspace]
 

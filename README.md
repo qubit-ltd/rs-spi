@@ -19,7 +19,7 @@ while its application installs the implementation appropriate to its deployment.
 
 ```toml
 [dependencies]
-qubit-spi = "^0.15"
+qubit-spi = "^0.16"
 ```
 
 Requires Rust 1.94 or later. The default feature set is empty.
@@ -246,7 +246,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Enable `qubit-spi = { version = "^0.15", features = ["inventory"] }` in the
+Enable `qubit-spi = { version = "^0.16", features = ["inventory"] }` in the
 participating crates. The [complete runnable version](doc/user_guide.md#link-time-discovery-for-the-same-greeter)
 shows all files and explains how to handle inventory conflicts. Cargo-managed
 cross-crate consumer targets are in

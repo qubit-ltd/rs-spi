@@ -16,7 +16,7 @@ Qubit SPI 为库提供类型化的服务边界，由应用注册服务提供者�
 
 ```toml
 [dependencies]
-qubit-spi = "^0.15"
+qubit-spi = "^0.16"
 ```
 
 需要 Rust 1.94 或更高版本。默认 feature 集为空。
@@ -237,7 +237,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-参与的 crate 启用 `qubit-spi = { version = "^0.15", features = ["inventory"] }`。
+参与的 crate 启用 `qubit-spi = { version = "^0.16", features = ["inventory"] }`。
 [用户指南中的完整可运行版本](doc/user_guide.zh_CN.md#链接期发现简化同一个-greeter-示例)
 列出了全部文件，并说明构建冲突的处理方式。Cargo 管理的跨 crate 消费测试位于
 [`tests/fixtures/provider_inventory/consumer/tests/`](tests/fixtures/provider_inventory/consumer/tests/)，

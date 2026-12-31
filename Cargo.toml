@@ -1,6 +1,6 @@
 [package]
 name = "qubit-spi"
-version = "0.15.0"
+version = "0.16.0"
 edition = "2024"
 rust-version = "1.100.1"
 autotests = false
@@ -63,7 +63,7 @@ inventory = { version = "^0.3", optional = true }
 parking_lot = "^0.12"
 thiserror = "^2.0"
 
-qubit-collections = "^0.3"
+qubit-collections = "^0.4"
 
 [dev-dependencies]
 criterion = { version = "^0.8", default-features = false }
